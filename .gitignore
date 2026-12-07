@@ -4,15 +4,22 @@
 !README.md
 !code/
 !code/*.R
+!code/*.py
 !results/
 !results/*.csv
+!docs/
+!docs/*.md
+!docs/figures/
+!docs/figures/*.png
 !report/
-!report/make_report.py
-!report/Private_Investment_Report.docx
+!report/*.py
+!report/*.docx
 !report/fig*.png
 !data/
 !data/rbi/
 !data/rbi/*.XLSX
 !data/rbi/*.pdf
+!data/extra/
+!data/extra/*
 # identical second download of Table 138
 data/rbi/*(1)*
