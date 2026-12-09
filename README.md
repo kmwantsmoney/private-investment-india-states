@@ -10,8 +10,9 @@ Empirical panel econometric study of private investment across **19 major Indian
 ---
 
 ## Documentation & Reports
-- **Plain-English Full Writeup & Q&A Guide (Markdown):** [docs/Experimentation_and_Findings.md](docs/Experimentation_and_Findings.md)
-- **Formatted Word Report (`.docx`):** [report/Experimentation_and_Findings.docx](report/Experimentation_and_Findings.docx) (rebuilt directly from `results/*.csv` via `report/make_experiment_doc.py`)
+- **Simple Everyday Plain-English Summary (Start Here!):** [docs/Plain_English_Findings.md](docs/Plain_English_Findings.md) | [Word `.docx`](report/Plain_English_Findings.docx)
+- **Complete Technical Log, All Tables & Q&A Guide (Markdown):** [docs/Experimentation_and_Findings.md](docs/Experimentation_and_Findings.md)
+- **Formatted Technical Report (`.docx`):** [report/Experimentation_and_Findings.docx](report/Experimentation_and_Findings.docx) (rebuilt directly from `results/*.csv` via `report/make_experiment_doc.py`)
 - **Original Baseline Report (`.docx`):** [report/Private_Investment_Report.docx](report/Private_Investment_Report.docx)
 
 ---
@@ -28,11 +29,13 @@ Empirical panel econometric study of private investment across **19 major Indian
 │   ├── rbi/                                                # Official RBI Excel handbooks & HSIS 2015-16 PDF
 │   └── extra/                                              # Clean public state series (SOTR, T&D losses, BRAP EoDB, EFSI 2013, NH/Rail)
 ├── docs/
-│   ├── Experimentation_and_Findings.md                     # Complete plain-English walkthrough + defense Q&A
+│   ├── Plain_English_Findings.md                           # Non-technical everyday summary of all findings
+│   ├── Experimentation_and_Findings.md                     # Complete experimentation log, VIF/robustness tables & Q&A
 │   └── figures/                                            # Publication figures generated from results/*.csv
 ├── report/
 │   ├── make_report.py                                      # Builds original baseline report
-│   └── make_experiment_doc.py                              # Generates docs/figures/* & Experimentation_and_Findings.docx
+│   ├── make_experiment_doc.py                              # Generates docs/figures/* & Experimentation_and_Findings.docx
+│   └── make_plain_english_doc.py                           # Generates Plain_English_Findings.docx
 └── results/                                                # All regression, VIF, LOO, ML, and long-horizon output CSVs
 ```
 
