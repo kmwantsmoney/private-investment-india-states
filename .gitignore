@@ -9,11 +9,13 @@
 !results/*.csv
 !docs/
 !docs/*.md
+!docs/*.tex
 !docs/figures/
 !docs/figures/*.png
 !report/
 !report/*.py
 !report/*.docx
+!report/Methodology.pdf
 !report/fig*.png
 !data/
 !data/rbi/

@@ -1,176 +1,147 @@
 # Research Methodology & Supporting Literature
-**From-Scratch Econometric Explanation of the Year-to-Year (TWFE) and Averaged-Out (Mundlak Between–Within) Models, Inference Strategy, and Academic Literature Support**
+**From-Scratch Econometric Formulation of the Year-to-Year (TWFE) and Averaged-Out (Mundlak Between–Within) Models, Wild Cluster Bootstrap Inference, and Academic Foundations**
 
 ---
 
 ## 1. Study Design, Data Scope & Variable Selection (`Core 6`)
 
 ### 1.1 Empirical Setting and Outcome Measures
-This study investigates the state-level determinants of private capital formation across **19 major Indian states** (`Andhra Pradesh [merged with Telangana after 2014]`, `Assam`, `Bihar`, `Chhattisgarh`, `Gujarat`, `Haryana`, `Himachal Pradesh`, `Jharkhand`, `Karnataka`, `Kerala`, `Madhya Pradesh`, `Maharashtra`, `Odisha`, `Punjab`, `Rajasthan`, `Tamil Nadu`, `Uttar Pradesh`, `Uttarakhand`, `West Bengal`) using annual state-year panel data:
+Let $i \in \{1, \dots, N\}$ index major Indian states ($N = 19$ in the modern sample: Andhra Pradesh [combined with Telangana post-2014], Assam, Bihar, Chhattisgarh, Gujarat, Haryana, Himachal Pradesh, Jharkhand, Karnataka, Kerala, Madhya Pradesh, Maharashtra, Odisha, Punjab, Rajasthan, Tamil Nadu, Uttar Pradesh, Uttarakhand, and West Bengal) and let $t$ index fiscal years. Three complementary panel datasets are constructed:
 
-1. **Primary Dependent Variable — Registered Factory Capital Formation (`factory`, 2005–2023, `n = 360`):**  
-   Official gross fixed capital formation (GFCF) in registered factories from the Reserve Bank of India (*Handbook of Statistics on Indian States*, Table 130, sourced from the Annual Survey of Industries), expressed as a percentage of nominal Gross State Domestic Product (`% of GSDP`). This series avoids single-year lumpy project completion spikes, spans continuously through 2023–24, and produces substantially cleaner within-state signal ($R^2_{\text{within}} = 0.104$, $R^2_{\text{total}} = 0.698$).
-2. **Secondary Validation Outcome — CMIE Completed Private Projects (`invest`, 2005–2019, `n = 285`):**  
-   Value of private investment projects reported as completed in the Centre for Monitoring Indian Economy (CMIE) CapEx database (`% of GSDP`), serving as a broad cross-sector robustness check beyond registered manufacturing.
-3. **29-Year Historical Check (`1995–2023`, `n = 463`):**  
-   Unified series across **16 undivided states** (excluding Chhattisgarh, Jharkhand, and Uttarakhand, which separated in 2000), stitched from RBI historical PDFs (*HSIS 2015–16*) and *2024–25* Excel handbooks (with `r = 1.000000` overlap across all six stitched series during 2004–2014).
+1. **Primary Dependent Variable — Registered Factory Capital Formation ($Y^{\text{Factory}}_{i,t}$, 2005–2023, $n = 360$):**  
+   Gross Fixed Capital Formation ($\text{GFCF}$) in registered factories from the Reserve Bank of India (*Handbook of Statistics on Indian States*, Table 130 / Annual Survey of Industries), scaled by nominal Gross State Domestic Product ($\text{GSDP}_{i,t}$):
+   $$Y^{\text{Factory}}_{i,t} = 100 \times \frac{\text{Factory GFCF}_{i,t}}{\text{Nominal GSDP}_{i,t}}$$
+   This series avoids single-year lumpy project-completion distortions, spans continuously through 2023–24, and substantially improves signal-to-noise ($R^2_{\text{within}} = 0.104$, $R^2_{\text{total}} = 0.698$).
+2. **Secondary Validation Outcome — CMIE Completed Private Projects ($Y^{\text{CMIE}}_{i,t}$, 2005–2019, $n = 285$):**  
+   Value of private investment projects reported as completed in the Centre for Monitoring Indian Economy (CMIE) CapEx database expressed as a percentage of nominal $\text{GSDP}_{i,t}$, providing a broad cross-sector robustness check.
+3. **29-Year Historical Benchmark (1995–2023, $n = 463$, $N = 16$ states):**  
+   Unified series across $16$ undivided major states (excluding Chhattisgarh, Jharkhand, and Uttarakhand created in 2000), stitched from RBI historical PDFs (*HSIS 2015–16*) and *2024–25* Excel handbooks. Every overlapping series during 2004–2014 achieves exact agreement ($r = 1.000000$).
 
-### 1.2 Clean Explanatory Variables (`Core 6`) & Multicollinearity Screening
-Every explanatory predictor $X_{k,i,t-1}$ is lagged by one year (`t-1`) to reduce same-year simultaneity:
+### 1.2 Clean Explanatory Vector ($\mathbf{X}_{i,t-1}$, `Core 6`) & Multicollinearity Screening
+All explanatory variables enter predetermined by one period ($t-1$) to prevent contemporaneous same-year feedback:
 
-| Variable | Exact Definition & Source | Why Included / Tested |
+$$\mathbf{X}_{i,t-1} = \left(\text{prod}_{i,t-1},\; \text{growth}_{i,t-1},\; \text{capex}_{i,t-1},\; \text{deficit}_{i,t-1},\; \text{credit}_{i,t-1},\; \text{power}_{i,t-1}\right)^\top$$
+
+| Variable | Formal Definition & RBI Source | Economic Mechanism |
 |---|---|---|
-| **`prod`** | `log(NVA / Persons Engaged)` — real/per-capita formal factory Net Value Added (RBI Tables 123 & 127) | Captures formal industrial productivity, profitability, and local manufacturing agglomeration |
-| **`growth`** | Annual percentage growth rate of constant-price GSDP (`%`, RBI Table 22 / HSIS) | Flexible accelerator / local market demand expansion |
-| **`capex`** | State government capital outlay (`% of GSDP`, RBI Table 174) | Tests whether public infrastructure outlays crowd in or substitute for private investment |
-| **`deficit`** | State gross fiscal deficit (`% of GSDP`, RBI Table 164) | Measures fiscal discipline vs. government borrowing pressure |
-| **`credit`** | Scheduled commercial bank credit outstanding (`% of GSDP`, RBI Table 156, aligned cleanly) | Captures financial depth and regional bank credit availability |
-| **`power`** | `log(Power consumption / availability per person)` (RBI Table 138, pop-weighted AP/TS) | Measures core energy infrastructure availability |
+| $\text{prod}_{i,t-1}$ | $\ln\!\left(\dfrac{\text{Factory NVA}_{i,t-1}}{\text{Persons Engaged}_{i,t-1}}\right)$ (Tables 123 & 127) | Formal industrial labor productivity, profitability, and manufacturing agglomeration |
+| $\text{growth}_{i,t-1}$ | $100 \times \left(\dfrac{\text{Real GSDP}_{i,t-1}}{\text{Real GSDP}_{i,t-2}} - 1\right)$ (Table 22 / HSIS) | Flexible accelerator and regional demand expansion |
+| $\text{capex}_{i,t-1}$ | $100 \times \dfrac{\text{Govt. Capital Outlay}_{i,t-1}}{\text{Nominal GSDP}_{i,t-1}}$ (Table 174) | Public capital crowding-in vs. compensatory fiscal spending |
+| $\text{deficit}_{i,t-1}$ | $100 \times \dfrac{\text{Gross Fiscal Deficit}_{i,t-1}}{\text{Nominal GSDP}_{i,t-1}}$ (Table 164) | State fiscal discipline vs. debt/borrowing crowding-out |
+| $\text{credit}_{i,t-1}$ | $100 \times \dfrac{\text{Bank Credit}_{i,t-1}}{\text{Nominal GSDP}_{i,t-1}}$ (Table 156) | Regional banking depth and credit supply |
+| $\text{power}_{i,t-1}$ | $\ln\!\left(\text{Power Supply per Capita}_{i,t-1}\right)$ (Table 138, AP/TS weighted) | Core electricity infrastructure availability |
 
-#### Why Three Original Variables Were Excluded (`Core 6` Refinement)
-Before selecting `Core 6`, we screened Variance Inflation Factors ($VIF_j = 1 / (1 - R_j^2)$) separately within states (over time) and between states (cross-state averages):
-- **Excluded `wage` (`log factory pay per person`):** Shared the same employment denominator (`Persons Engaged`) and correlated at **`r = +0.832`** with `prod` across the 19 states, pushing `prod`'s between-state VIF to **`8.072`** (`wage` VIF = `5.976`) and distorting Mundlak between-state slopes (`prod_b` flipped negative to `-0.367`).
-- **Excluded `road` (`log state road density`):** Series ends in 2019–20, suffers 14 statistical reclassifications exceeding `30%` in single years, and correlates negatively with `prod` (`r = -0.717`) and `wage` (`r = -0.622`).
-- **Excluded `size` (`log real GSDP`):** Mechanically shares the GSDP denominator with `Investment / GSDP`. Replacing the outcome with real rupees per person drove `size` from `-7.80` (`p_clustered = 0.010`) to completely insignificant (`p_wild = 0.540`), proving the negative coefficient was pure ratio arithmetic (`r = +0.725` with `credit`).
-- **Result:** Under `Core 6`, **within-state VIFs drop to `1.07–1.14`** and **between-state VIFs drop to `1.40–2.82`** (well below the conservative threshold of `5.0`).
+#### Why Three Baseline Variables Were Excluded (`Core 6` Refinement)
+Multicollinearity was diagnosed separately on within-state demeaned data ($\tilde{X}_{k,i,t}$) and cross-state means ($\bar{X}_{k,i}$) via Variance Inflation Factors:
 
----
+$$\text{VIF}_j = \frac{1}{1 - R_j^2}$$
 
-## 2. Estimation Strategy: Both Final Models From Scratch
-
-Using panel data ($N = 19$ states over $T = 15\text{–}18$ years) mixes two completely distinct sources of information:
-1. **Within-state time variation:** How a single state changes from year to year relative to its own average.
-2. **Between-state cross-sectional variation:** Why certain states persistently average 3–4% private investment over 15–18 years while others average ~1%.
-
-Running a naive pooled OLS regression forces a single slope across both dimensions and confounds time-varying policies with permanent geography (ports, resource endowments, historical institutions) and national macro cycles (2008 global crisis, RBI monetary tightening, COVID-19). Our methodology cleanly separates both dimensions using two complementary specifications.
+where $R_j^2$ is the coefficient of determination from regressing covariate $j$ on all remaining covariates.
+- **Exclusion of $\text{wage}_{i,t-1}$ ($\ln$ factory pay per person):** Shares the employment denominator with $\text{prod}_{i,t-1}$ and exhibits $r = +0.832$ between-state correlation with $\text{prod}$, inflating $\text{VIF}_{\text{between}}(\text{prod})$ to $8.072$ ($\text{VIF}_{\text{between}}(\text{wage}) = 5.976$) and inverting Mundlak's between-state $\text{prod}$ coefficient to $-0.367$.
+- **Exclusion of $\text{road}_{i,t-1}$ ($\ln$ road density):** Series terminates in 2019–20, exhibits $14$ single-year administrative reclassifications exceeding $30\%$, and correlates strongly negatively with $\text{prod}$ ($r = -0.717$) and $\text{wage}$ ($r = -0.622$).
+- **Exclusion of $\text{size}_{i,t-1}$ ($\ln$ real GSDP):** Shares $\text{GSDP}_{i,t}$ in the left-hand denominator $Y_{i,t} = \text{Investment}_{i,t} / \text{GSDP}_{i,t}$. Expressing investment in constant rupees per capita drives the coefficient on $\text{size}$ from $-7.80$ ($p_{\text{clustered}} = 0.010$) to statistical null ($p_{\text{wild}} = 0.540$), proving it was pure ratio-denominator arithmetic ($r = +0.725$ with $\text{credit}$).
+- **Resulting Collinearity Profile:** Under `Core 6`, within-state VIFs satisfy $\text{VIF}_{\text{within}} \in [1.07, 1.14]$ and between-state VIFs satisfy $\text{VIF}_{\text{between}} \in [1.40, 2.82]$ (all well below the standard threshold $\text{VIF} < 5$).
 
 ---
 
-### Model 1 (Year-to-Year Dynamics): Two-Way Fixed Effects (TWFE) with Lagged Predictors
+## 2. Econometric Framework: Both Final Models From Scratch
 
-#### Intuitive Logic
-Ask strictly: *"Comparing each state only against its own multi-year trajectory, and after stripping out national shocks shared across India in that year, does a rise in predictor $X$ this year predict higher private investment next year?"*
+Panel observations $(i, t)$ combine **within-state temporal variation** (annual deviations around a state's baseline) with **between-state cross-sectional variation** (persistent multi-decade level gaps across states). Pooled OLS forces a single slope over both dimensions and confounds state policy levers with time-invariant geography ($\alpha_i$) and nationwide business cycles ($\gamma_t$). We cleanly separate short-run dynamics and long-run cross-state determinants using two complementary specifications.
 
-#### Mathematical Specification
+---
+
+### 2.1 Model 1 (Year-to-Year Dynamics): Two-Way Fixed Effects (TWFE) with Lagged Predictors
+
+#### Intuition
+Model 1 conducts a strict within-state comparison: *"After subtracting each state's permanent baseline and removing every nationwide shock shared across India in year $t$, does an above-trend increase in predictor $X_k$ during year $t-1$ predict higher private investment in year $t$?"*
+
+#### Specification
 $$Y_{i,t} = \alpha_i + \gamma_t + \sum_{k=1}^{6} \beta_k X_{k,i,t-1} + \varepsilon_{i,t}$$
 
-Where:
-- $i \in \{1,\dots,19\}$ indexes states and $t$ indexes fiscal years (`2005–2023` Factory; `2005–2019` CMIE).
-- **$\alpha_i$ (State Fixed Effects):** Captures all unobserved **time-invariant state heterogeneity** (coastline, terrain, colonial industrial legacy, permanent demographic/cultural baselines). Every state gets its own baseline intercept.
-- **$\gamma_t$ (Year Fixed Effects):** Captures all unobserved **nationwide shocks** hitting all states simultaneously in year $t$ (national interest rate changes by the RBI, global commodity booms/busts, national tax reforms like GST, demonetization, COVID-19).
-- **$X_{k,i,t-1}$ (1-Year Lagged `Core 6` Regressors):** Predetermined by one period (`t-1`) so contemporaneous shocks to investment in year $t$ do not directly pollute right-hand regressors.
-- **$\beta_k$ (Within-State Parameter):** The average short-run response of $Y_{i,t}$ when $X_{k,i,t-1}$ deviates above its state mean and year average.
+- **$\alpha_i$ (State Fixed Effects):** Absorbs all unobserved **time-invariant state heterogeneity** (coastal access, mineral endowments, legacy industrial corridors, baseline development).
+- **$\gamma_t$ (Year Fixed Effects):** Absorbs all unobserved **common national shocks** in year $t$ (RBI policy-rate cycles, the 2008 global financial crisis, demonetization, GST transition, COVID-19).
+- **$X_{k,i,t-1}$ (Lagged `Core 6` Covariates):** Lagged by $1$ year ($t-1$) to mitigate contemporaneous simultaneity within year $t$.
+- **$\beta_k$ (Within-State Parameter):** Measures how much $Y_{i,t}$ changes when $X_{k,i,t-1}$ moves above both state $i$'s historical mean and India's year-$(t-1)$ average.
 
-#### Estimation Mechanics ("Within Transformation" / Double Demeaning)
-In `fixest::feols(y ~ x1 + ... + x6 | state + year)`, parameters $\beta_k$ are estimated identically to removing both $\alpha_i$ and $\gamma_t$ by double-demeaning every variable (subtracting state means and year means via alternating projections):
+#### Estimation Mechanics (Double-Demeaning / Within Transformation)
+Fixed-effects estimation removes $\alpha_i$ and $\gamma_t$ via alternating projections (double demeaning, implemented in `fixest::feols`), yielding transformed variables $\tilde{Y}_{i,t}$ and $\tilde{X}_{k,i,t-1}$:
+
 $$\tilde{Y}_{i,t} = \sum_{k=1}^{6} \beta_k \tilde{X}_{k,i,t-1} + \tilde{\varepsilon}_{i,t}$$
-Notice the trade-off: **because $\alpha_i$ removes each state's multi-year mean completely, Model 1 cannot estimate slow-moving structural differences between states.**
+
+Because $\alpha_i$ eliminates all cross-state mean levels $\bar{X}_{k,i}$, Model 1 identifies purely high-frequency year-to-year movements and intentionally leaves slow cross-state differences unestimated.
 
 ---
 
-### Model 2 (Averaged-Out Multi-Year Profile): Mundlak Correlated Random Effects (Within–Between Decomposition)
+### 2.2 Model 2 (Averaged-Out Multi-Year Profile): Mundlak Correlated Random Effects (Between–Within)
 
-#### Intuitive Logic
-How do we recover the long-run differences across India's 19 states ($\alpha_i$ territory) *without* re-introducing omitted-variable bias or invalid Random Effects assumptions?  
-Traditional Random Effects assumes unobserved state traits are completely uncorrelated with covariates ($\operatorname{Cov}(\alpha_i, X_{i,t}) = 0$) — almost always false in state data because richer, coastal, well-governed states simultaneously have higher productivity, lower deficits, and deeper credit markets.
+#### Intuition
+To recover why certain states persistently average $3\text{–}4\%$ private investment over 15–18 years while others average $\sim 1\%$, we cannot simply drop $\alpha_i$ into a standard Random Effects (RE) model, because RE imposes the implausible orthogonality condition $\operatorname{Cov}(\alpha_i, \mathbf{X}_{i,t-1}) = \mathbf{0}$. **Mundlak (1978)** and **Bell & Jones (2015)** solve this by modeling unobserved state heterogeneity as a linear function of state covariate means, $\alpha_i = \sum_{k=1}^{6} \delta_k \bar{X}_{k,i} + \eta_i$, and decomposing every regressor into orthogonal within and between parts.
 
-**Mundlak (1978)** and **Bell & Jones (2015)** solve this elegantly by splitting every predictor into its **multi-year state average (`_b`)** and its **annual within-state deviation (`_w`)**, estimating both inside one unified equation.
+#### Orthogonal Decomposition (On Balanced Panels)
+For each predictor $k \in \{1,\dots,6\}$ over balanced windows (`2005–2022` Factory, $n = 342$; `2005–2019` CMIE, $n = 285$; `1995–2022` RBI, $n = 448$):
 
-#### Mathematical Decomposition
-For each predictor $k \in \{1,\dots,6\}$ in a balanced panel (`2005–2022` Factory, `n = 342`; `2005–2019` CMIE, `n = 285`; `1995–2022` RBI, `n = 448`), compute two orthogonal components:
+$$\bar{X}_{k,i} = \frac{1}{T} \sum_{t=1}^{T} X_{k,i,t-1} \qquad\text{and}\qquad X^{\text{within}}_{k,i,t-1} = X_{k,i,t-1} - \bar{X}_{k,i}$$
 
-1. **Between Component (State Multi-Year Average):**
-   $$\bar{X}_{k,i} = \frac{1}{T} \sum_{t=1}^{T} X_{k,i,t-1}$$
-2. **Within Component (Year-to-Year Deviation From State Mean):**
-   $$X^{\text{within}}_{k,i,t-1} = X_{k,i,t-1} - \bar{X}_{k,i}$$
-
-#### Mathematical Specification
-Replacing arbitrary state dummies $\alpha_i$ with $\alpha_i = \sum_k \delta_k \bar{X}_{k,i} + \eta_i$ gives the **Correlated Random Effects / Within–Between equation** (retaining Year Fixed Effects $\gamma_t$):
-
+#### Mundlak Between–Within Specification
 $$Y_{i,t} = \gamma_t + \sum_{k=1}^{6} \beta_{k}^{\text{within}} \left(X_{k,i,t-1} - \bar{X}_{k,i}\right) + \sum_{k=1}^{6} \beta_{k}^{\text{between}} \bar{X}_{k,i} + u_{i,t}$$
 
-#### Exact Algebraic Equivalence Properties (Verified Directly in Our Pipeline)
-1. **Within Equivalence (`Model 2 Within == Model 1 TWFE`):** Because $\left(X_{k,i,t-1} - \bar{X}_{k,i}\right)$ is strictly orthogonal to $\bar{X}_{k,i}$ on balanced panels (**Wooldridge, 2019; Bell & Jones, 2015**), $\hat{\beta}_{k}^{\text{within}}$ in Model 2 is **mathematically identical** to $\hat{\beta}_k$ in Model 1's TWFE regression (`prod_w = +1.4398` in Balanced Factory `2005–22` in both `refined_results.csv` and `refined_mundlak.csv`).
-2. **Between Equivalence (`Model 2 Between == 19-State Cross-Sectional OLS`):** Simultaneously, $\hat{\beta}_{k}^{\text{between}}$ equals the **exact slope coefficients obtained by averaging the dataset down to 19 state means and estimating a 19-observation multiple OLS regression** (`lm(mean_Y ~ mean_Core6)`): e.g., Factory `prod_b = +2.4969`, `growth_b = +0.7722`, `capex_b = -0.7373` ($R^2 = 0.8345$, Adjusted $R^2 = 0.7518$).
-3. **Why Estimate Mundlak on Balanced Panels Instead of Only Standalone 19-Row OLS:** Keeping all $N \times T$ observations (`342` or `285`) allows state-clustered and Wild Cluster Bootstrap *p*-values on the between coefficients rather than relying on fragile small-sample homoskedastic OLS (`df = 12`) — catching false positives like `credit` (naive 19-row OLS `p = 0.035` vs. Mundlak wild `p = 0.294`).
-4. **Auxiliary Cross-State Checks:** For slow/single-year indicators that consume scarce degrees of freedom in a 19-state regression (e.g., `EFSI 2013`), we supplement Model 2 with 19-state pairwise correlations, **5-year blocks**, and **14-year long differences** (`2018–22` minus `2004–08`, $R^2 = 0.772$).
+#### Exact Algebraic Equivalence Properties
+1. **Within Equivalence ($\hat{\beta}_k^{\text{within}} = \hat{\beta}_k^{\text{TWFE}}$):** Because $(X_{k,i,t-1} - \bar{X}_{k,i}) \perp \bar{X}_{k,i}$ on balanced panels (**Wooldridge, 2019; Bell & Jones, 2015**), estimating Model 2 reproduces Model 1's within-state TWFE slopes identically ($\hat{\beta}_{\text{prod}}^{\text{within}} = +1.4398$ on Balanced Factory `2005–22`, verified programmatically to $10^{-6}$).
+2. **Between Equivalence ($\hat{\beta}_k^{\text{between}} = \hat{\beta}_k^{\text{19-State OLS}}$):** Simultaneously, $\hat{\beta}_k^{\text{between}}$ equals the exact slopes obtained by averaging all variables per state into $N = 19$ observations and running cross-sectional OLS, $\bar{Y}_i = \theta_0 + \sum_{k=1}^{6} \theta_k \bar{X}_{k,i} + \nu_i$ (e.g., Factory $\hat{\beta}_{\text{prod}}^{\text{between}} = +2.4969$, $\hat{\beta}_{\text{growth}}^{\text{between}} = +0.7722$, $\hat{\beta}_{\text{capex}}^{\text{between}} = -0.7373$, $R^2 = 0.8345$).
+3. **Why Mundlak Over Standalone 19-Row OLS:** Keeping all $N \times T$ observations inside one Mundlak regression preserves those exact cross-state slopes while enabling **state-clustered and 9,999-draw Wild Cluster Bootstrap inference** on $\beta^{\text{between}}$, preventing false positives driven by small-sample normal approximations ($df = 12$) on $N = 19$ rows (e.g., $\text{credit}$ yields naive 19-row OLS $p = 0.035$ vs. Mundlak $p_{\text{wild}} = 0.294$).
+4. **Auxiliary Long-Run Checks:** For static indicators that exhaust degrees of freedom in an $N=19$ multiple regression (such as $\text{EFSI}_{2013}$), we complement Model 2 with 19-state pairwise Pearson correlations ($r$), **5-year era blocks**, and **14-year long differences** ($\Delta Y_i = \bar{Y}_{i,2018\text{–}22} - \bar{Y}_{i,2004\text{–}08}$, $R^2 = 0.772$).
 
 ---
 
-### 2.3 Cluster-Robust Inference & 9,999-Draw Wild Cluster Bootstrap (`p_wild`)
+### 2.3 Inference Protocol: State Clustering & Wild Cluster Bootstrap-$t$ ($B = 9{,}999$)
 
-In state-year panels, residuals within the same state are serially correlated over time, violating i.i.d. OLS standard errors. Clustering at the state level (`cluster = ~state`) fixes within-state serial correlation asymptotically — **however, standard asymptotic cluster-robust standard errors assume the number of clusters $G \to \infty$.**
+Errors $\varepsilon_{i,t}$ are serially correlated within states over time, requiring state-clustered variance estimation. However, asymptotic cluster-robust standard errors rely on $G \to \infty$; with only $G = 19$ clusters ($16$ in `1995–2023`), asymptotic $t$-tests severely over-reject true null hypotheses (**Cameron, Gelbach, & Miller, 2008**). Every specification therefore computes **$p_{\text{wild}}$** via the **restricted Wild Cluster Bootstrap-$t$** with Rademacher weights ($B = 9{,}999$ replications):
 
-With only **$G = 19$ states** (and `16` in the 1995–2023 panel), asymptotic cluster *p*-values systematically over-reject true nulls (**Cameron, Gelbach, & Miller, 2008**). Therefore, every specification reports **`p_wild`** computed via the **restricted Wild Cluster Bootstrap-*t* (9,999 draws, Rademacher weights)**:
-
-1. **Null-restricted estimation:** To test hypothesis $H_0: \beta_j = 0$, drop variable $j$ from the demeaned regression (`y0 ~ X0[, -j]`) and obtain restricted fitted values $\hat{f}_0$ and restricted residuals $\hat{r}_0$.
-2. **Cluster-level sign flips (preserving state dependence):** Draw an independent Rademacher weight $w_i \in \{-1, +1\}$ with probability $0.5$ *for each state $i = 1,\dots,G$* (multiplying every year in state $i$ by the exact same $+1$ or $-1$). Construct bootstrap outcome $Y^* = \hat{f}_0 + w_i \hat{r}_0$.
-3. **Recalculate full-model $t$-statistics:** Re-estimate the unrestricted model on $Y^*$ and store the cluster-robust test statistic $|t^*_b|$ across $B = 9,999$ draws.
-4. **Empirical *p*-value:** $p_{\text{wild}} = \frac{1 + \sum_{b=1}^{B} \mathbf{1}(|t^*_b| \ge |t_{\text{actual}}|)}{B + 1}$. We require $p_{\text{wild}} < 0.05$ across both datasets and stress tests (leave-one-state-out, outlier winsorization, lag extensions).
+1. **Null-Restricted Fit:** To test $H_0: \beta_j = 0$, estimate the demeaned regression excluding covariate $j$ to obtain restricted fitted values $\hat{f}^{(0)}_{i,t}$ and restricted residuals $\hat{r}^{(0)}_{i,t}$.
+2. **Cluster-Level Sign Resampling:** For each bootstrap draw $b \in \{1,\dots,9999\}$ and each state cluster $i \in \{1,\dots,G\}$, draw an independent Rademacher scalar $w_i^{(b)} \in \{-1, +1\}$ with $\Pr(w_i^{(b)} = 1) = 0.5$ and form synthetic outcomes preserving within-state dependence:
+   $$Y^{*(b)}_{i,t} = \hat{f}^{(0)}_{i,t} + w_i^{(b)} \hat{r}^{(0)}_{i,t}$$
+3. **Bootstrap Test Statistics:** Re-estimate the unrestricted model on $Y^{*(b)}_{i,t}$ and record the cluster-robust test statistic $t^{*(b)}_j$.
+4. **Bootstrap *p*-Value:**
+   $$p_{\text{wild}} = \frac{1 + \sum_{b=1}^{B} \mathbf{1}\!\left(|t^{*(b)}_j| \ge |t^{\text{actual}}_j|\right)}{B + 1}$$
+   Results are deemed statistically significant only when $p_{\text{wild}} < 0.05$.
 
 ---
 
-### 2.4 Summary Comparison & Identification Scope
+### 2.4 Side-by-Side Comparison & Identification Scope
 
-| Dimension | **Model 1: Year-to-Year (TWFE)** | **Model 2: Averaged Out (Mundlak CRE)** |
+| Feature | **Model 1: Year-to-Year (TWFE)** | **Model 2: Averaged Out (Mundlak CRE)** |
 |---|---|---|
-| **Fixed Effects** | State FE ($\alpha_i$) + Year FE ($\gamma_t$) | Year FE ($\gamma_t$) + State Means ($\bar{X}_{k,i}$) |
-| **Source of Variation** | Annual within-state surprises (`X - state mean - year effect`) | *Both* annual surprises (`_w`) and 15–18 yr cross-state levels (`_b`) |
-| **Strength** | Eliminates all permanent unobserved state differences ($\alpha_i$) | Recovers slow long-run determinants without invalid RE bias; gives identical within slopes on balanced panels |
-| **Limitation** | Discards long-run cross-state differences; absorbs slow policies | Between terms ($\bar{X}_i$) reflect equilibrium co-evolution rather than exogenous shocks |
-| **Causal Interpretation** | **Strong temporal precedence & conditional predictability** (predetermined `t-1` / `t-2` lags after removing fixed state/national factors; not RCT causality) | **Descriptive long-run structural alignment** across states (`R² = 0.835` Factory) |
+| **Fixed Effects Structure** | State FE ($\alpha_i$) + Year FE ($\gamma_t$) | Year FE ($\gamma_t$) + State Means ($\bar{X}_{k,i}$) |
+| **Variation Identified** | High-frequency annual within-state deviations ($\tilde{X}_{k,i,t-1}$) | *Both* annual deviations ($X^{\text{within}}_{k,i,t-1}$) and $15\text{–}18$ yr cross-state averages ($\bar{X}_{k,i}$) |
+| **Core Empirical Result** | Only $\text{prod}$ passes consistently: $+1.462$ ($p_{\text{wild}} < 0.001$ Factory), $+0.983$ ($p_{\text{wild}} = 0.022$ CMIE) | Factory ($R^2 = 0.835$): $\text{prod}_b = +2.497$ ($p_{\text{wild}} = 0.007$), $\text{growth}_b = +0.772$ ($p_{\text{wild}} = 0.016$), $\text{capex}_b = -0.737$ ($p_{\text{wild}} = 0.046$) |
+| **Identification Scope** | **Strong temporal precedence & predictive stability** (not experimental RCT causality) | **Long-run equilibrium co-evolution** across $N = 19$ states |
 
-> **Methodological honesty note on causation:** Because states do not receive policies or productivity shocks through randomized lotteries or external instrumental variables, **neither model proves strict experimental causality**. Model 1 establishes that **formal factory productivity (`prod`) consistently precedes and predicts higher private investment** even after stripping out permanent state traits, national macro cycles, linear time trends, COVID-19 shocks, and single-state outliers — while ruling out reliable short-run triggers from `capex`, `credit`, or annual policy changes. Model 2 maps the persistent **multi-year equilibrium traits** shared by high-investing states (`prod`, sustained `growth`, lower `deficit`, and `EFSI`).
+> **Methodological Caveat on Causation:** Because state policies and productivity realizations are observational rather than assigned via randomized lotteries or external instrumental variables, **neither model claims strict experimental causality**. Model 1 establishes **robust temporal precedence** ($\text{prod}_{i,t-1}$ and $\text{prod}_{i,t-2}$ consistently precede private investment after controlling for permanent state heterogeneity, national shocks, linear trends, COVID-19, and all $19/19$ single-state drops), while Model 2 documents persistent multi-year structural relationships.
 
 ---
 
 ## 3. Supporting Economic Literature
 
-### 3.1 Econometric & Statistical Method Citations
-1. **Mundlak, Y. (1978).** *"On the Pooling of Time Series and Cross Section Data."* *Econometrica*, 46(1), 69–85.  
-   - **Link to our study:** Introduces the exact correlated random effects device ($\alpha_i = \bar{x}_i'\gamma + \eta_i$) that lets Model 2 cleanly test cross-state averages alongside within-state slopes without inconsistent Random Effects bias.
-2. **Bell, A., & Jones, K. (2015).** *"Explaining Fixed Effects: Random Effects Modeling of Time-Series Cross-Sectional and Panel Data."* *Political Science Research and Methods*, 3(1), 133–153.  
-   - **Link to our study:** Argues directly against relying on fixed-effects regressions in isolation (which erase between-unit variation) and demonstrates how the **Within–Between (Mundlak)** framework preserves exact FE `within` parameters while simultaneously uncovering long-run `between` relationships.
-3. **Wooldridge, J. M. (2019).** *"Correlated Random Effects Models with Unbalanced Panels."* *Journal of Econometrics*, 211(1), 131–150.  
-   - **Link to our study:** Formalizes Mundlak algebraic equivalence under balanced vs. unbalanced subpanels — motivating our use of strictly balanced windows (`2005–2022` Factory, `2005–2019` CMIE, `1995–2022` long RBI) in Model 2.
-4. **Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008).** *"Bootstrap-Based Improvements for Inference with Clustered Errors."* *The Review of Economics and Statistics*, 90(3), 414–427.  
-   - **Link to our study:** Documents severe false-positive over-rejection when asymptotic cluster-robust standard errors are applied to few clusters ($G < 30$) and establishes the **wild cluster bootstrap-*t*** (our `p_wild`) as the gold-standard small-cluster correction for $G = 19$ Indian states.
-5. **MacKinnon, J. G., & Webb, M. D. (2017).** *"Wild Bootstrap Inference for Wildly Different Cluster Sizes."* *Journal of Applied Econometrics*, 32(2), 233–254.  
-   - **Link to our study:** Reinforces why Rademacher wild cluster bootstrap verification across leave-one-state-out samples protects inference when Indian states vary widely in economic scale.
+### 3.1 Econometric & Statistical Foundations
+- **Mundlak, Y. (1978).** *"On the Pooling of Time Series and Cross Section Data."* *Econometrica*, 46(1), 69–85.  
+  Formulates unobserved unit effects as linear projections on group covariate averages ($\alpha_i = \bar{\mathbf{x}}_i'\boldsymbol{\delta} + \eta_i$), providing the exact foundation for Model 2.
+- **Bell, A., & Jones, K. (2015).** *"Explaining Fixed Effects: Random Effects Modeling of Time-Series Cross-Sectional and Panel Data."* *Political Science Research and Methods*, 3(1), 133–153.  
+  Critiques standalone FE for discarding cross-sectional differences and formalizes the Within–Between (Mundlak) estimator used to recover both short- and long-run effects jointly.
+- **Wooldridge, J. M. (2019).** *"Correlated Random Effects Models with Unbalanced Panels."* *Journal of Econometrics*, 211(1), 131–150.  
+  Establishes exact conditions for within–between algebraic equivalence across balanced vs. unbalanced panels, motivating our balanced estimation windows in Model 2.
+- **Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008).** *"Bootstrap-Based Improvements for Inference with Clustered Errors."* *The Review of Economics and Statistics*, 90(3), 414–427; and **MacKinnon, J. G., & Webb, M. D. (2017).** *"Wild Bootstrap Inference for Wildly Different Cluster Sizes."* *Journal of Applied Econometrics*, 32(2), 233–254.  
+  Demonstrate finite-cluster over-rejection when $G < 30$ and validate Rademacher wild cluster bootstrap-$t$ inference across states of heterogeneous size.
 
-### 3.2 Empirical & Theoretical Literature Supporting Our Key Variables
-
-#### A. Why Formal Factory Productivity (`prod`) Drives Short- and Long-Run Investment
-- **Ghani, E., Kerr, W. R., & O'Connell, S. D. (2014).** *"Spatial Determinants of Entrepreneurship in India."* *Regional Studies*, 48(6), 1071–1089.  
-  - Examining Indian manufacturing and services using establishment microdata, the authors prove strong **agglomeration economies** and the **"Chinitz effect"**: incumbent formal supplier ecosystems, input–output linkages, local workforce capabilities, and physical infrastructure strongly predict subsequent manufacturing entry and investment expansion. This directly explains why higher formal manufacturing output per resident (`prod`) triggers immediate next-year brownfield and cluster investment (`p < 0.001` Factory, `p = 0.022` CMIE, `p = 0.014` 1995–2023).
-- **Marshallian Externalities (Sharing, Matching, Learning):** High formal manufacturing value added per capita signals pooled skilled labor, thick intermediate supplier chains, and higher expected return on capital — reducing coordination uncertainty for private firms expanding capacity.
-
-#### B. Why Real Economic Growth (`growth`) Dominates Medium- and Long-Run Investment
-- **Blejer, M. I., & Khan, M. S. (1984).** *"Government Policy and Private Investment in Developing Countries."* *IMF Staff Papers*, 31(2), 379–403.  
-- **Greene, J., & Villanueva, D. (1991).** *"Private Investment in Developing Countries: An Empirical Analysis."* *IMF Staff Papers*, 38(1), 33–58.  
-  - Both foundational developing-country studies adapt the **flexible accelerator framework**: private capital formation adjusts gradually toward desired capacity driven by **sustained real output growth (`growth`)** and higher per-capita income levels, while macroeconomic instability and debt burdens suppress investment. This aligns closely with our findings: `growth` does not produce noisy 1-year responses under TWFE (`t-1`), yet becomes a powerful co-driver over **5-year CMIE blocks (`p = 0.037`)**, **14-year state trajectories (`p = 0.012`)**, and **19-state averages (`Mundlak growth_b p = 0.016`; `1995–2022 growth_b p = 0.038`)**.
-
-#### C. Why State Government `capex` Fails Short-Run FE & Shows Negative Cross-State Correlation
-- **Blejer, M. I., & Khan, M. S. (1984)** *(op. cit.)* distinguish **infrastructure public capital** (which crowds in private firms over time) from **non-infrastructure / compensatory public capital spending** (which can substitute for or displace private capital).
-- **Bahal, G., Raissi, M., & Tulin, V. (2018).** *"Crowding-out or crowding-in? Public and private investment in India."* *World Development* (initially IMF WP/15/264, 2015).  
-  - Using CMIE CapEx data in a structural VECM framework, the authors show that crowding-in vs. crowding-out in India operates through **long-run cointegrating dynamics** and structural reform regimes rather than 1-year contemporaneous jumps.
-- **Chakraborty, P., & co-authors (NIPFP Sub-National Fiscal Policy Literature):** Analyze Indian state-level capital outlay composition, FRBM fiscal rules, and regional inequality in fiscal capacity. States with weaker private industrial bases and lower revenue capacity run higher public capex-to-GSDP ratios as compensatory development expenditure — directly explaining both why short-run `capex` fails (`1–5` year lags & `PIM` capital stock) and why Mundlak **`capex_b = -0.737` (`p = 0.046`)** turns negative across states. Meanwhile, states maintaining tighter **fiscal discipline** correlate with higher private factory investment (`deficit r = -0.469, p = 0.043` across 19 states, consistent with **Greene & Villanueva, 1991**).
-
-#### D. Why Economic Freedom (`EFSI 2013`) Aligns Across States While Short Checklist Rankings (`BRAP`) Do Not
-- **Debroy, B., Bhandari, L., & Aiyar, S. S. A. (2013).** *Economic Freedom of the States of India 2013* (Academic Foundation / Cato Institute framework).  
-  - Adapting Fraser Institute freedom metrics to Indian states, this work shows that states with stronger rule of law, lighter regulatory friction, and market-friendly governance sustain higher growth and private capital attraction — matching our cross-state correlation (`EFSI r = +0.478, p = 0.039` with CMIE investment), while modern RBI/CSEP project-tracking work explains why short-window administrative checklist rankings (like 2016–18 `BRAP`) lag behind ground-level project realization.
-
----
-
-## 4. Complete Reference List
-
-- Bahal, G., Raissi, M., & Tulin, V. (2018). Crowding-out or crowding-in? Public and private investment in India. *World Development*, 109, 323–333. (IMF Working Paper WP/15/264, 2015).
-- Bell, A., & Jones, K. (2015). Explaining fixed effects: Random effects modeling of time-series cross-sectional and panel data. *Political Science Research and Methods*, 3(1), 133–153.
-- Blejer, M. I., & Khan, M. S. (1984). Government policy and private investment in developing countries. *IMF Staff Papers*, 31(2), 379–403.
-- Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for inference with clustered errors. *The Review of Economics and Statistics*, 90(3), 414–427.
-- Debroy, B., Bhandari, L., & Aiyar, S. S. A. (2013). *Economic Freedom of the States of India 2013*. New Delhi: Academic Foundation.
-- Ghani, E., Kerr, W. R., & O'Connell, S. D. (2014). Spatial determinants of entrepreneurship in India. *Regional Studies*, 48(6), 1071–1089.
-- Greene, J., & Villanueva, D. (1991). Private investment in developing countries: An empirical analysis. *IMF Staff Papers*, 38(1), 33–58.
-- MacKinnon, J. G., & Webb, M. D. (2017). Wild bootstrap inference for wildly different cluster sizes. *Journal of Applied Econometrics*, 32(2), 233–254.
-- Mundlak, Y. (1978). On the pooling of time series and cross section data. *Econometrica*, 46(1), 69–85.
-- Wooldridge, J. M. (2019). Correlated random effects models with unbalanced panels. *Journal of Econometrics*, 211(1), 131–150.
+### 3.2 Substantive Literature Supporting Our Variables & Findings
+- **Formal Factory Productivity ($\text{prod}$) — Agglomeration & Supplier Externalities:**  
+  **Ghani, E., Kerr, W. R., & O'Connell, S. D. (2014).** *"Spatial Determinants of Entrepreneurship in India."* *Regional Studies*, 48(6), 1071–1089.  
+  Shows using Indian establishment microdata that pre-existing formal manufacturing density, local input–output supplier linkages (the "Chinitz effect"), workforce capability, and infrastructure strongly predict subsequent manufacturing expansion — supporting our consistent short- and long-run $\text{prod}$ finding.
+- **Sustained Economic Growth ($\text{growth}$) — Flexible Accelerator Principle:**  
+  **Blejer, M. I., & Khan, M. S. (1984).** *"Government Policy and Private Investment in Developing Countries."* *IMF Staff Papers*, 31(2), 379–403; and **Greene, J., & Villanueva, D. (1991).** *"Private Investment in Developing Countries: An Empirical Analysis."* *IMF Staff Papers*, 38(1), 33–58.  
+  Demonstrate in developing economies that private capital formation adjusts toward desired capacity via sustained real GDP growth (supporting our significant 5-year CMIE blocks, 14-year Factory differences, and Mundlak $\text{growth}_b$), while fiscal imbalances constrain private investment (aligning with our negative cross-state fiscal deficit correlation $r = -0.469, p = 0.043$).
+- **Public Capital Outlays ($\text{capex}$) — Crowding-In Delays & Compensatory Spending:**  
+  **Bahal, G., Raissi, M., & Tulin, V. (2018).** *"Crowding-out or crowding-in? Public and private investment in India."* *World Development*, 109, 323–333 (originally IMF WP/15/264).  
+  Using CMIE CapEx data in an SVECM framework, establishes that Indian public-private capital interactions evolve across long-run cointegrating horizons and structural policy regimes rather than instantaneous 1-year jumps. Alongside **Blejer & Khan (1984)** and **Chakraborty / NIPFP** studies on Indian state capital budget composition and fiscal capacity gaps, this explains both the absence of short-run `capex` effects and negative cross-state $\text{capex}_b$ ($-0.737, p_{\text{wild}} = 0.046$) as capital-scarce states spend higher public shares compensatorily.
+- **Economic Freedom ($\text{EFSI}_{2013}$) — Sub-National Governance Quality:**  
+  **Debroy, B., Bhandari, L., & Aiyar, S. S. A. (2013).** *Economic Freedom of the States of India 2013*. New Delhi: Academic Foundation.  
+  Links lighter regulatory friction, stronger rule of law, and market openness across Indian states to higher growth and capital attraction (consistent with our 19-state correlation $r = +0.478, p = 0.039$ on CMIE investment).
