@@ -113,9 +113,12 @@ def fmt_p_doc(p: float) -> str:
     if pd.isna(p):
         return "—"
     if p < 0.001:
-        return "<0.001***"
-    s = "***" if p < 0.001 else "**" if p < 0.01 else "*" if p < 0.05 else ""
-    return f"{p:.3f}{s}"
+        return "[[b]]<0.001***[[/b]]"
+    if p < 0.01:
+        return f"[[b]]{p:.3f}**[[/b]]"
+    if p < 0.05:
+        return f"[[b]]{p:.3f}*[[/b]]"
+    return f"{p:.3f}"
 
 
 # ---------------------------------------------------------------------------
@@ -832,17 +835,27 @@ def tex_to_omml(tex_expr: str):
 
 
 def add_rich(p, text: str, size: float = 10.5, bold: bool = False, italic: bool = False):
-    for part in re.split(r"(\$[^$]+\$)", text):
-        if not part:
+    cur_b, cur_i = bold, italic
+    for tok in re.split(r"(\$[^$]+\$|\[\[/?[bi]\]\])", text):
+        if not tok:
             continue
-        if part.startswith("$") and part.endswith("$") and len(part) >= 2:
-            p._p.append(tex_to_omml(part[1:-1]))
+        if tok == "[[b]]":
+            cur_b = True
+        elif tok == "[[/b]]":
+            cur_b = bold
+        elif tok == "[[i]]":
+            cur_i = True
+        elif tok == "[[/i]]":
+            cur_i = italic
+        elif tok.startswith("$") and tok.endswith("$") and len(tok) >= 2:
+            p._p.append(tex_to_omml(tok[1:-1]))
         else:
-            r = p.add_run(part)
+            clean = tok.replace(r"\%", "%").replace("--", "–")
+            r = p.add_run(clean)
             r.font.name = "Times New Roman"
             r.font.size = Pt(size)
-            r.font.bold = bold
-            r.font.italic = italic
+            r.font.bold = cur_b
+            r.font.italic = cur_i
             r.font.color.rgb = BLACK
 
 
@@ -970,6 +983,15 @@ def w_tbl(doc: Document, caption: str, headers: list[str], rows: list[list[str]]
     for row in tbl.rows:
         for j, w in enumerate(widths):
             row.cells[j].width = Inches(w)
+    for i, rdata in enumerate(rows):
+        if len(rdata) > 1 and all(v == "" for v in rdata[1:]):
+            row = tbl.rows[i + 1]
+            c = row.cells[0].merge(row.cells[-1])
+            for p_el in list(c._tc.xpath("w:p"))[1:]:
+                c._tc.remove(p_el)
+            c.width = Inches(sum(widths))
+            if rule_rows and i in rule_rows:
+                set_rule(row, "4")
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
 
@@ -1016,49 +1038,110 @@ def write_docx():
     w_h1(doc, "1. Introduction")
     w_p(
         doc,
-        "Private capital formation varies widely across Indian states. Industrialized hubs such as Gujarat, Maharashtra, Tamil Nadu, and Karnataka, "
-        "alongside industrializing mineral states like Odisha and Chhattisgarh, attract high shares of Gross State Domestic Product (GSDP) in private investment, "
-        "while populous lower-industry states such as Bihar, Assam, and Uttar Pradesh lag far behind. Empirical state-level studies often conflate annual "
-        "business-cycle noise with slow-moving structural fundamentals, include collinear predictors that distort regression signs, or rely on standard errors "
-        "that over-reject when cluster counts are below 20.",
+        "Private capital formation differs sharply across Indian states. Industrialized states such as Gujarat, Maharashtra, Tamil Nadu, Karnataka, "
+        "and resource-intensive industrializers such as Odisha and Chhattisgarh consistently absorb high private investment shares of Gross State Domestic Product (GSDP), "
+        "while agrarian and populous states such as Bihar, Assam, and Uttar Pradesh attract substantially less. Understanding what actually drives this gap is essential "
+        "for sub-national industrial policy, yet empirical state-level studies frequently mix short-run business-cycle fluctuations with slow-moving structural fundamentals, "
+        "use overlapping predictors that flip coefficient signs, or rely on standard errors that over-reject with fewer than 20 states.",
     )
     w_p(
         doc,
-        r"This paper separates short-run annual triggers from long-run cross-state determinants of private investment across India. Starting from a 9-variable "
-        r"CMIE completed-project specification across 19 major states, we show that apparent negative economy-size effects reflect mechanical division by current "
-        r"GSDP ($p_{\text{wild}} = 0.540$ in rupees per person), while wage and road proxies introduce severe between-state multicollinearity ($\text{VIF}_{\text{between}}(\text{prod}) = 8.072$). "
-        r"We prune these distortions into a clean Core 6 specification evaluated primarily on official RBI/ASI Factory GFCF (2005–2023, $n=360$), cross-validated "
-        r"on CMIE completions (2005–2019, $n=285$) and a stitched 29-year 16-state historical RBI panel (1995–2023, $n=463$).",
+        r"This paper re-examines the determinants of private investment across Indian states while distinguishing cleanly between [[b]]short-run[[/b]] "
+        r"(annual within-state deviations) and [[b]]long-run[[/b]] (multi-year averaged cross-state and long-difference) horizons. Starting from a 9-variable CMIE "
+        r"completed-project specification across 19 major states, we diagnose three empirical pitfalls: (i) a mechanical denominator bias whereby scaling projects "
+        r"by current GSDP makes economy size ($\text{size}$) appear negatively signed, an artifact that vanishes ($p_{\text{wild}} = 0.540$) once investment is measured in "
+        r"constant rupees per capita; (ii) severe between-state multicollinearity among factory wages, road density, and factory productivity "
+        r"($\text{VIF}_{\text{between}}(\text{prod}) = 8.072$, inverting long-run productivity signs); and (iii) lumpiness in CMIE completion dates that obscures annual "
+        r"capital formation dynamics.",
+    )
+    w_p(
+        doc,
+        r"To address these issues, we develop a low-collinearity Core 6 specification ($\text{prod}$, $\text{growth}$, $\text{capex}$, $\text{deficit}$, $\text{credit}$, $\text{power}$) "
+        r"evaluated primarily on official RBI/ASI registered factory gross fixed capital formation (GFCF, 2005–2023, $n = 360$) and cross-validated on CMIE project completions "
+        r"(2005–2019, $n = 285$) and a newly stitched 29-year RBI historical panel across 16 undivided states (1995–2023, $n = 463$). We pair Two-Way Fixed Effects (TWFE) with "
+        r"a Mundlak Correlated Random Effects decomposition, using 9,999-draw Rademacher wild cluster bootstraps throughout.",
+    )
+    w_p(
+        doc,
+        r"Our findings establish a clean separation across time horizons. Year-to-year, formal factory value added per worker-resident ($\text{prod}$) is the sole reliable "
+        r"leading indicator across datasets, state drops, outlier caps, COVID exclusion, deeper lags, and linear trends, with its post-2005 effect driving the 29-year historical "
+        r"estimate. Government capital outlays, bank credit, fiscal deficits, power supply, and annual growth show no reliable 1-year trigger. However, once multi-year averages "
+        r"or 5-to-14-year trajectories are analyzed via Mundlak between-state regressions ($R^2_b = 0.835$) and long differences ($R^2 = 0.772$), sustained GSDP growth emerges "
+        r"strongly alongside productivity, while cross-state public capital outlays turn negative because fiscally lagging states rely heavier on government capital budgets relative "
+        r"to smaller GDPs. Section 2 reviews related literature; Section 3 details data, Core 6 pruning, descriptive statistics, and state clusters; Section 4 presents both "
+        r"econometric models; Section 5 reports empirical results, cluster checks, and robustness tests; Section 6 discusses mechanisms; Section 7 concludes, followed by References and Appendices A–E.",
     )
 
     # Section 2 Literature
     w_h1(doc, "2. Literature Review and Analytical Hypotheses")
     w_p(
         doc,
-        r"Sub-national investment patterns connect to four empirical literatures. First, Ghani, Kerr, and O'Connell (2014) demonstrate strong manufacturing "
-        r"agglomeration externalities and the Chinitz effect across Indian districts, showing that existing formal supplier networks and skilled labor predict new industrial entry ($\text{prod}$). "
-        r"Second, flexible accelerator models for developing economies (Blejer and Khan, 1984; Greene and Villanueva, 1991) show that sustained output growth ($\text{growth}$) drives multi-year "
-        r"capacity expansion while fiscal deficits ($\text{deficit}$) constrain capital over longer horizons.",
+        r"Cross-state differences in private investment link to four core strands of economic literature. First, spatial industrial studies in India emphasize local "
+        r"agglomeration and input–output externalities. Using establishment microdata, [[b]]Ghani, Kerr, and O'Connell (2014)[[/b]] document strong manufacturing agglomeration "
+        r"and the \"Chinitz effect\" across Indian districts: existing formal manufacturing density, local supplier networks, and workforce capability lower entry friction and "
+        r"encourage new industrial investment. In state-year data, higher formal factory value added per capita ($\text{prod}$) summarizes this agglomeration and profitability "
+        r"channel, leading to immediate brownfield expansion.",
     )
     w_p(
         doc,
-        r"Third, Bahal, Raissi, and Tulin (2018) use CMIE CapEx data to show that Indian public–private capital crowding-in operates across long-run structural equilibria rather than 1-year intervals, "
-        r"while Blejer and Khan (1984) and sub-national NIPFP research (Chakraborty) show mixed outlay composition and compensatory spending in lagging states. Fourth, Debroy, Bhandari, and Aiyar (2013) "
-        r"link state economic freedom ($\text{EFSI}_{2013}$) to stronger private capital attraction. Methodologically, we draw on Mundlak (1978), Bell and Jones (2015), Wooldridge (2019), "
-        r"Cameron, Gelbach, and Miller (2008), and MacKinnon and Webb (2017).",
+        r"Second, developing-country investment studies based on the flexible accelerator framework show that private capital adjusts gradually toward desired capacity "
+        r"driven by sustained aggregate demand growth rather than single-year noise ([[b]]Blejer and Khan, 1984[[/b]]; [[b]]Greene and Villanueva, 1991[[/b]]). These studies also highlight how "
+        r"macroeconomic instability and high fiscal deficits constrain private investment over longer horizons. Accordingly, we expect $\text{growth}$ and fiscal discipline "
+        r"to register primarily across multi-year and cross-state regressions rather than 1-year fixed-effects deviations.",
+    )
+    w_p(
+        doc,
+        r"Third, Indian macroeconomic research debates whether public capital outlays crowd in or crowd out private investment. Using CMIE CapEx data in a structural VECM "
+        r"framework, [[b]]Bahal, Raissi, and Tulin (2018)[[/b]] show that public–private crowding-in operates across long-run cointegrating horizons and structural policy regimes rather than "
+        r"instantaneous 1-year intervals. [[b]]Blejer and Khan (1984)[[/b]] and Indian sub-national public-finance studies ([[b]]Chakraborty and co-authors, NIPFP[[/b]]) further highlight two "
+        r"complications: state capital budgets combine targeted infrastructure with non-industrial social or public-enterprise outlays, and poorer states often run higher public capex "
+        r"shares to compensate for absent private investment. Both mechanisms dampen short-run $\text{capex}$ multipliers and generate negative cross-state correlations.",
+    )
+    w_p(
+        doc,
+        r"Fourth, institutional governance and ease of doing business affect capital location across federal states. Extending the Fraser economic freedom methodology to Indian states, "
+        r"[[b]]Debroy, Bhandari, and Aiyar (2013)[[/b]] find that states with lighter regulatory burdens and stronger property/legal institutions attract more investment. Methodologically, "
+        r"our estimation follows [[b]]Mundlak (1978)[[/b]], [[b]]Bell and Jones (2015)[[/b]], and [[b]]Wooldridge (2019)[[/b]] to recover both within-state and between-state parameters without invalid "
+        r"random-effects orthogonality assumptions, paired with [[b]]Cameron, Gelbach, and Miller (2008)[[/b]] and [[b]]MacKinnon and Webb (2017)[[/b]] to correct small-cluster ($G = 19$) standard "
+        r"error over-rejection via the wild cluster bootstrap-$t$.",
     )
 
     # Section 3 Data & Clusters
     w_h1(doc, "3. Data, Variables, and State Clusters")
-    w_h2(doc, "3.1 Sample Construction and Sources")
+    w_h2(doc, "3.1 Sample Construction and Data Sources")
     w_p(
         doc,
-        r"We examine an annual panel of $N = 19$ major states (merging Telangana into undivided Andhra Pradesh post-2014, while keeping post-2000 Jharkhand, Chhattisgarh, and Uttarakhand separate "
-        r"in the modern sample): (1) Primary RBI/ASI Registered Factory GFCF ($Y^{\text{Factory}}_{i,t}$, 2005–2023, $n = 360$, Table 130 / Table 21); (2) Secondary CMIE Completed Private Projects "
-        r"($Y^{\text{CMIE}}_{i,t}$, 2005–2019, $n = 285$); and (3) Historical 29-year undivided 16-state RBI Factory GFCF (1995–2023, $n = 463$, $r = 1.000000$ splice overlap across 2004–2014, Core 5 omitting $\text{power}$).",
+        r"We assemble an annual panel of $N = 19$ major Indian states: Andhra Pradesh (combined with Telangana post-2014), Assam, Bihar, Chhattisgarh, Gujarat, Haryana, Himachal Pradesh, "
+        r"Jharkhand, Karnataka, Kerala, Madhya Pradesh, Maharashtra, Odisha, Punjab, Rajasthan, Tamil Nadu, Uttar Pradesh, Uttarakhand, and West Bengal. Three estimation samples are built:",
+    )
+    w_num(
+        doc,
+        "1. Primary Sample — RBI Registered Factory GFCF (2005–2023, n = 360): ",
+        r"Gross Fixed Capital Formation in registered factories from the Reserve Bank of India ([[i]]Handbook of Statistics on Indian States [HSIS][[/i]], Table 130, sourced from the Annual Survey "
+        r"of Industries [ASI]), scaled as $Y^{\text{Factory}}_{i,t} = 100 \times \text{Factory GFCF}_{i,t} / \text{Nominal GSDP}_{i,t}$ (Table 21 / HSIS). Gujarat 2023–24 is unavailable in the 2024–25 RBI release, leaving 360 complete lagged observations.",
+    )
+    w_num(
+        doc,
+        "2. Secondary Sample — CMIE Completed Private Projects (2005–2019, n = 285): ",
+        r"Aggregate completed private-sector project values from the CMIE CapEx database scaled by nominal $\text{GSDP}_{i,t}$. Because ASI covers registered manufacturing only while CMIE covers "
+        r"infrastructure, power, and services as well, CMIE provides an independent cross-sector check outside ASI accounting.",
+    )
+    w_num(
+        doc,
+        "3. Historical Robustness Sample (1995–2023, n = 463, N = 16): ",
+        r"Spliced from RBI HSIS (2015–16 PDF) tables onto 2024–25 Excel series along pre-2000 state boundaries (re-merging Jharkhand into Bihar, Chhattisgarh into Madhya Pradesh, Uttarakhand into Uttar Pradesh, "
+        r"and Telangana into Andhra Pradesh). All six stitched series match identically across overlapping years 2004–2014 ($r = 1.000000$). Because consistent state power series start in 2004, this 29-year sample omits $\text{power}$ (Core 5).",
     )
     w_h2(doc, "3.2 Variable Definitions and Collinearity Pruning (Core 6)")
+    w_p(doc, r"All covariates enter lagged by one year ($t-1$) to prevent contemporaneous same-year feedback:")
     w_eq(doc, r"\mathbf{X}_{i,t-1} = \left(\text{prod}_{i,t-1},\; \text{growth}_{i,t-1},\; \text{capex}_{i,t-1},\; \text{deficit}_{i,t-1},\; \text{credit}_{i,t-1},\; \text{power}_{i,t-1}\right)^\top", "1")
+    w_p(
+        doc,
+        r"Table 1 lists formal definitions and sources. As documented in Appendix A, three exploratory predictors from the original 9-variable model are excluded: (i) $\text{wage}$ "
+        r"($\ln$ factory pay per person), which shares the workers denominator with $\text{prod}$ and correlates at $r_{\text{between}} = +0.832$ ($\text{VIF}_{\text{between}}(\text{prod}) = 8.072$), inverting the Mundlak cross-state slope on $\text{prod}$; "
+        r"(ii) $\text{road}$ ($\ln$ road density), which stops after 2019–20, contains 14 reclassification jumps exceeding 30%, and correlates at $r = -0.717$ with $\text{prod}$; and "
+        r"(iii) $\text{size}$ ($\ln$ real GSDP), which mechanically shares nominal GSDP with $Y_{i,t}$ and disappears ($p_{\text{wild}} = 0.540$) when investment is scaled in real rupees per person. Under Core 6, all VIFs fall cleanly to $[1.07, 1.14]$ within states and $[1.40, 2.82]$ between states (Figure 1, left panel).",
+    )
     t1_rows = [
         [r"$Y^{\text{Factory}}_{i,t}$", r"$100 \times \text{ASI Factory GFCF}_{i,t} / \text{Nominal GSDP}_{i,t}$ (RBI T. 130)", "Registered industrial investment (% GSDP)"],
         [r"$Y^{\text{CMIE}}_{i,t}$", r"$100 \times \text{Completed Private Projects}_{i,t} / \text{GSDP}_{i,t}$ (CMIE)", "Cross-sector private investment (% GSDP)"],
@@ -1072,20 +1155,26 @@ def write_docx():
     w_tbl(doc, "Table 1: Variable Definitions and Sources (Core 6)", ["Variable", "Formal Definition & Official Source", "Economic Channel"], t1_rows, [1.05, 3.25, 2.3], right_from=99)
 
     w_h2(doc, "3.3 Overall Descriptive Statistics")
+    w_p(
+        doc,
+        r"Table 2 reports sample moments across all three samples. Average private investment sits near 3.13% of GSDP for registered Factory GFCF and 2.48% for CMIE project completions, "
+        r"with CMIE displaying noticeably higher within-state volatility ($SD_{\text{within}} = 2.32$ vs. $1.87$ percentage points) due to discrete project-completion dates. Small negative Factory GFCF "
+        r"observations occur rarely when annual asset disposals or depreciation adjustments exceed gross additions in small industrial states; negative fiscal deficits denote budget surpluses.",
+    )
     desc = build_desc_rows()
     t2_rows = []
     for idx, (lbl, n, mn, sd, wsd, md, mi, mx) in enumerate(desc):
         if idx == 0:
-            t2_rows.append([r"Panel A: Primary Core Sample (2005–23 Factory GFCF, 19 States)", "", "", "", "", "", "", ""])
+            t2_rows.append([r"[[i]]Panel A: Primary Core Sample (2005–23 Factory GFCF, 19 States)[[/i]]", "", "", "", "", "", "", ""])
         if idx == 7:
-            t2_rows.append([r"Panel B: Companion CMIE & 29-Year Historical RBI Samples", "", "", "", "", "", "", ""])
+            t2_rows.append([r"[[i]]Panel B: Companion CMIE & 29-Year Historical RBI Samples[[/i]]", "", "", "", "", "", "", ""])
         t2_rows.append([lbl, f"{n}", f"{mn:.3f}", f"{sd:.3f}", f"{wsd:.3f}" if wsd is not None else "—", f"{md:.3f}", f"{mi:.3f}", f"{mx:.3f}"])
     w_tbl(
         doc,
-        "Table 2: Descriptive Statistics (Negative Factory GFCF denotes asset disposals exceeding gross additions; negative deficits denote surpluses.)",
+        "Table 2: Descriptive Statistics of Primary, Secondary, and 29-Year Estimation Samples",
         ["Variable", "Obs.", "Mean", "SD", "Within SD", "Median", "Min.", "Max."],
         t2_rows,
-        [2.25, 0.45, 0.65, 0.62, 0.68, 0.65, 0.65, 0.65],
+        [2.2, 0.45, 0.65, 0.62, 0.68, 0.65, 0.65, 0.65],
         right_from=1,
         rule_rows={7},
         font_pt=8.0,
@@ -1094,22 +1183,22 @@ def write_docx():
     w_h2(doc, "3.4 State Cluster Profiles and Economic Nature")
     w_p(
         doc,
-        r"Applying blind $k$-means clustering ($k = 3$, 50 starts) to 2004–2018 covariate profiles divides the 19 states into three economic groups (Table 3; full state table in Appendix E):",
+        r"To test whether average investment regimes or structural traits group states meaningfully without looking at investment outcomes, we apply $k$-means clustering ($k = 3$, 50 random starts) to standardized 2004–2018 covariate profiles of the 19 states. Table 3 summarizes descriptive statistics by cluster, revealing three sharply distinct regional archetypes (full 19-state figures appear in Appendix E):",
     )
     w_num(
         doc,
-        "1. Cluster 1 — Lagging Traditional / Higher-Deficit States (Assam, Bihar, Kerala, Punjab, Uttar Pradesh, West Bengal): ",
-        "Lowest average private investment (1.40% Factory; 0.84% CMIE), slowest real growth (6.14%), highest fiscal deficits (3.14%), lowest power per person (6.06 log kWh), and lowest factory productivity (12.83).",
+        "1. Cluster 1 — Lagging Traditional / Higher-Deficit States (n = 6): ",
+        "[[i]]Assam, Bihar, Kerala, Punjab, Uttar Pradesh, West Bengal.[[/i]] These states record the lowest average private investment rates (1.40% Factory GFCF; 0.84% CMIE), slowest real GSDP growth (6.14%), highest fiscal deficits (3.14% of GSDP), lowest electricity availability per capita (6.06 log kWh), and lowest formal factory productivity (12.83). Within this group, populous low-industry states such as Bihar (0.49% Factory) rely heavily on state capital outlays (4.24%), whereas states like Kerala (0.93%) and West Bengal (1.51%) combine weak factory investment with persistently elevated deficits.",
     )
     w_num(
         doc,
-        "2. Cluster 2 — Core Industrial and Financial Hubs (Andhra Pradesh, Gujarat, Haryana, Karnataka, Maharashtra, Tamil Nadu): ",
-        "High private investment (3.67% Factory; 3.00% CMIE), fastest growth (7.82%), deepest bank credit (53.68% of GSDP), highest electricity (7.09), lowest fiscal deficits (2.47%), and lowest public capex share (1.92%).",
+        "2. Cluster 2 — Core Industrial and Financial Hubs (n = 6): ",
+        "[[i]]Andhra Pradesh, Gujarat, Haryana, Karnataka, Maharashtra, Tamil Nadu.[[/i]] These states serve as India's mature manufacturing and financial centers, recording high private investment (3.67% Factory; 3.00% CMIE), the fastest real GSDP growth (7.82%), deepest commercial bank credit (53.68% of GSDP, led by Maharashtra at 101.6%), highest power infrastructure (7.09), the lowest fiscal deficits (2.47%), and the lowest public capex ratios (1.92% of GSDP) as private capital drives growth.",
     )
     w_num(
         doc,
-        "3. Cluster 3 — Resource-Intensive and Fiscal-Incentive Catch-Up States (Chhattisgarh, Himachal Pradesh, Jharkhand, Madhya Pradesh, Odisha, Rajasthan, Uttarakhand): ",
-        "Highest average investment rates (4.16% Factory; 3.44% CMIE) and factory productivity (13.67) driven by capital-intensive metal, power, and hill-incentive plants in smaller GSDP/population bases, alongside lowest bank credit (24.61%) and highest govt. capex (2.97%).",
+        "3. Cluster 3 — Resource-Intensive and Fiscal-Incentive Catch-Up States (n = 7): ",
+        "[[i]]Chhattisgarh, Himachal Pradesh, Jharkhand, Madhya Pradesh, Odisha, Rajasthan, Uttarakhand.[[/i]] Paradoxically, this cluster posts the highest average investment shares (4.16% Factory; 3.44% CMIE) and highest log factory value added per worker-resident (13.67), alongside the lowest bank credit depth (24.61%) and highest public capital expenditure (2.97% of GSDP). Capital-intensive metals, power, and tax-incentivized pharmaceutical plants in smaller-population mineral/hill states (such as Odisha 6.63%, Uttarakhand 4.95%, Chhattisgarh 4.65%, and Jharkhand 4.63%) generate large factory output per resident and large capital ratios relative to moderate GSDP bases, financed primarily outside local commercial banking hubs.",
     )
     cl_stats = build_cluster_stats()
     t3_rows = []
@@ -1128,53 +1217,98 @@ def write_docx():
         "Table 3: Descriptive Statistics Across Blindly Identified Economic Clusters (k-means, k=3; CMIE n = 90, 90, 105)",
         ["Variable", "Cl. 1 Mean (SD)", "Cl. 1 Range", "Cl. 2 Mean (SD)", "Cl. 2 Range", "Cl. 3 Mean (SD)", "Cl. 3 Range"],
         t3_rows,
-        [1.7, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85],
+        [1.55, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85],
         right_from=1,
         font_pt=7.8,
     )
 
     # Section 4 Methodology
     w_h1(doc, "4. Econometric Methodology")
+    w_p(
+        doc,
+        r"State-year panels combine temporal movements within each state and permanent structural gaps across states. Pooling all observations without decomposition confounds policy variables with unobserved geography ($\alpha_i$) and national macroeconomic cycles ($\gamma_t$). We pair two complementary estimators across identical Core 6 covariates.",
+    )
     w_h2(doc, "4.1 Short-Run Model: Two-Way Fixed Effects (TWFE)")
+    w_p(doc, "To measure annual short-run responses within states, we estimate:")
     w_eq(doc, r"Y_{i,t} = \alpha_i + \gamma_t + \sum_{k=1}^{6} \beta_k X_{k,i,t-1} + \varepsilon_{i,t}", "2")
+    w_p(
+        doc,
+        r"where $\alpha_i$ denotes state fixed effects absorbing time-invariant endowments (coastline, mineral base, historical institutions), $\gamma_t$ denotes year fixed effects absorbing nationwide shocks (RBI monetary policy cycles, the 2008 global crisis, demonetization, GST, COVID-19), and $X_{k,i,t-1}$ enters lagged by one period ($t-1$). Double-demeaning via alternating projections removes $\alpha_i$ and $\gamma_t$:",
+    )
     w_eq(doc, r"\tilde{Y}_{i,t} = \sum_{k=1}^{6} \beta_k \tilde{X}_{k,i,t-1} + \tilde{\varepsilon}_{i,t}", "3")
-    w_p(doc, r"State fixed effects $\alpha_i$ absorb time-invariant geography and year fixed effects $\gamma_t$ absorb common national macro shocks; double-demeaning yields $\beta_k$ identified purely from annual within-state deviations.")
+    w_p(doc, r"Here $\beta_k$ captures how above-trend changes in predictor $k$ inside state $i$ during year $t-1$ precede private investment in year $t$. Because $\alpha_i$ removes each state's multi-year mean, TWFE intentionally discards cross-state level variation.")
 
     w_h2(doc, "4.2 Long-Run Model: Mundlak Correlated Random Effects (Between–Within)")
+    w_p(
+        doc,
+        r"Standard Random Effects assumes $\operatorname{Cov}(\alpha_i, \mathbf{X}_{i,t-1}) = \mathbf{0}$, which is violated when richer, coastal states simultaneously maintain higher productivity, deeper credit, and stronger growth. Following [[b]]Mundlak (1978)[[/b]] and [[b]]Bell and Jones (2015)[[/b]], we parameterize $\alpha_i = \sum_{k=1}^{6} \delta_k \bar{X}_{k,i} + \eta_i$ across balanced panels (2005–22 Factory $n=342$; 2005–19 CMIE $n=285$; 1995–22 RBI $n=448$) via orthogonal decomposition:",
+    )
     w_eq(doc, r"\bar{X}_{k,i} = \frac{1}{T} \sum_{t=1}^{T} X_{k,i,t-1}, \qquad X^{\text{within}}_{k,i,t-1} = X_{k,i,t-1} - \bar{X}_{k,i}", "4")
+    w_p(doc, r"Estimating both orthogonal components alongside year fixed effects $\gamma_t$ specifies:")
     w_eq(doc, r"Y_{i,t} = \gamma_t + \sum_{k=1}^{6} \beta_k^{\text{within}} \left(X_{k,i,t-1} - \bar{X}_{k,i}\right) + \sum_{k=1}^{6} \beta_k^{\text{between}} \bar{X}_{k,i} + u_{i,t}", "5")
     w_p(
         doc,
-        r"On balanced panels (2005–22 Factory $n=342$; 2005–19 CMIE $n=285$; 1995–22 RBI $n=448$), $\hat{\beta}_k^{\text{within}} = \hat{\beta}_k^{\text{TWFE}}$ identically while "
-        r"$\hat{\beta}_k^{\text{between}}$ matches cross-sectional OLS across the 19 state means while enabling cluster-robust wild bootstrap inference.",
+        r"On balanced panels ([[b]]Wooldridge, 2019[[/b]]), $\hat{\beta}_k^{\text{within}}$ is numerically identical to the TWFE estimate $\hat{\beta}_k$ in Equation (2), while "
+        r"$\hat{\beta}_k^{\text{between}}$ matches cross-sectional OLS on the $N = 19$ state averages ($\bar{Y}_i = \theta_0 + \sum_k \theta_k \bar{X}_{k,i} + \nu_i$). "
+        r"Estimating the full panel simultaneously preserves exact cross-state slopes while allowing valid cluster-robust bootstrap inference rather than small-sample ($df = 12$) OLS tests on 19 rows. We complement Model 2 with 5-year blocks, 14-year long differences ($\bar{Y}_{i,2018\text{--}22} - \bar{Y}_{i,2004\text{--}08}$), and 19-state pairwise correlations for static indicators ($\text{EFSI}_{2013}$).",
     )
 
     w_h2(doc, "4.3 Finite-Cluster Inference via Restricted Wild Cluster Bootstrap-t")
+    w_p(
+        doc,
+        r"With only $G = 19$ state clusters (16 in the 1995–2023 panel), asymptotic cluster-robust standard errors over-reject true null hypotheses ([[b]]Cameron, Gelbach, and Miller, 2008[[/b]]). For every regression coefficient $\beta_j$, we compute $p_{\text{wild}}$ using $B = 9{,}999$ restricted Rademacher draws. Under $H_0: \beta_j = 0$, restricted predictions $\hat{f}^{(0)}_{i,t}$ and residuals $\hat{r}^{(0)}_{i,t}$ (from omitting variable $j$) are resampled at the state level using independent weights $w_i^{(b)} \in \{-1, +1\}$ to build $Y^{*(b)}_{i,t} = \hat{f}^{(0)}_{i,t} + w_i^{(b)} \hat{r}^{(0)}_{i,t}$, yielding:",
+    )
     w_eq(doc, r"p_{\text{wild}} = \frac{1 + \sum_{b=1}^{B} \mathbf{1}\!\left(|t^{*(b)}_j| \ge |t^{\text{actual}}_j|\right)}{B + 1}", "6")
-    w_p(doc, r"With $G = 19$ ($16$) state clusters, restricted residuals are resampled at the state level over $B = 9{,}999$ Rademacher weights $w_i^{(b)} \in \{-1, +1\}$ (Cameron, Gelbach, and Miller, 2008).")
-    w_fig(doc, "fig1_collinearity_and_core6.png", "Figure 1: Collinearity reduction (left) and Model 1 standardized 1-SD within-state effects (right).")
+    w_fig(doc, "fig1_collinearity_and_core6.png", "Figure 1: Left: Eliminating wage, road, and size cuts between-state VIF from 8.07 to <= 2.82. Right: Standardized 1-SD within-state effects in the Core 6 TWFE specification.")
 
     # Section 5 Results
     w_h1(doc, "5. Empirical Results")
     w_h2(doc, "5.1 Short-Run Year-to-Year Estimates (Model 1)")
+    w_p(
+        doc,
+        r"Table 4 reports the short-run TWFE estimates across all three datasets. On the primary RBI Factory GFCF series (Panel A, $n = 360$, $R^2_{\text{within}} = 0.104$, $R^2_{\text{total}} = 0.698$), formal factory productivity ($\text{prod}$) enters positively and strongly significantly ($\hat{\beta} = +1.462$, cluster $p = 0.010$, $p_{\text{wild}} < 0.001$). A $+1$ within-state standard deviation rise in $\text{prod}$ (about +25% in real per-capita formal factory value added) predicts an additional $+0.329$ percentage points of GSDP in next-year factory investment ($+0.223$ SD). All five remaining policy and macro variables ($\text{power}$, $\text{growth}$, $\text{deficit}$, $\text{capex}$, $\text{credit}$) remain statistically indistinguishable from zero ($p_{\text{wild}} \in [0.230, 0.913]$).",
+    )
+    w_p(
+        doc,
+        r"Panels B and C confirm that this pattern is not an artifact of ASI survey coverage or the post-2005 window. Across CMIE project completions (Panel B, $n = 285$), $\text{prod}$ again stands out as the sole significant covariate ($\hat{\beta} = +0.983$, $p_{\text{wild}} = 0.022$, $+0.221$ pp effect). Across the 29-year unified RBI panel (Panel C, $n = 463$), $\text{prod}$ retains nearly the same magnitude and statistical significance ($\hat{\beta} = +1.470$, $p_{\text{wild}} = 0.014$, $+0.269$ pp effect).",
+    )
     f_main = rr[rr["model"] == "Factory GFCF (2005-2023, t-1): Core 6"].set_index("variable")
     c_main = rr[rr["model"] == "CMIE invest (2005-2019, t-1): Core 6"].set_index("variable")
     l_main = lr[lr["model"] == "Full 1995-2023 (t-1): Core 5"].set_index("variable")
-    t4_rows = [[r"Panel A: Primary Factory GFCF (2005–23, $n=360$, $R^2_{\text{within}}=0.104$, $R^2_{\text{total}}=0.698$)", "", "", "", "", "", ""]]
+    t4_rows = [[r"[[i]]Panel A: Primary Factory GFCF (2005–23, $n=360$, $R^2_{\text{within}}=0.104$, $R^2_{\text{total}}=0.698$)[[/i]]", "", "", "", "", "", ""]]
     for v in f_main.index:
         r = f_main.loc[v]
         t4_rows.append([rf"$\text{{{v}}}$", f"{r['coef']:+.3f}", f"{r['se']:.3f}", f"{r['p_clustered']:.3f}", fmt_p_doc(r["p_wild"]), f"{r['effect']:+.3f}", f"{r['effect_sd']:+.3f}"])
-    t4_rows.append([r"Panel B: Secondary CMIE Projects (2005–19, $n=285$, $R^2_{\text{within}}=0.019$, $R^2_{\text{total}}=0.385$)", "", "", "", "", "", ""])
+    t4_rows.append([r"[[i]]Panel B: Secondary CMIE Projects (2005–19, $n=285$, $R^2_{\text{within}}=0.019$, $R^2_{\text{total}}=0.385$)[[/i]]", "", "", "", "", "", ""])
     for v in c_main.index:
         r = c_main.loc[v]
         t4_rows.append([rf"$\text{{{v}}}$", f"{r['coef']:+.3f}", f"{r['se']:.3f}", f"{r['p_clustered']:.3f}", fmt_p_doc(r["p_wild"]), f"{r['effect']:+.3f}", f"{r['effect_sd']:+.3f}"])
-    t4_rows.append([r"Panel C: Historical RBI Factory GFCF (1995–2023, Core 5, $n=463$, $R^2_{\text{within}}=0.031$, $R^2_{\text{total}}=0.613$)", "", "", "", "", "", ""])
+    t4_rows.append([r"[[i]]Panel C: Historical RBI Factory GFCF (1995–2023, Core 5, $n=463$, $R^2_{\text{within}}=0.031$, $R^2_{\text{total}}=0.613$)[[/i]]", "", "", "", "", "", ""])
     for v in l_main.index:
         r = l_main.loc[v]
         t4_rows.append([rf"$\text{{{v}}}$", f"{r['coef']:+.3f}", f"{r['se']:.3f}", f"{r['p_clustered']:.3f}", fmt_p_doc(r["p_wild"]), f"{r['effect']:+.3f}", "—"])
-    w_tbl(doc, "Table 4: Model 1 Short-Run Two-Way Fixed Effects Estimates", ["Variable ($t-1$)", "Coef.", "SE", "Clus. $p$", "Wild $p$", "1-SD (pp)", "1-SD (SD)"], t4_rows, [2.4, 0.7, 0.7, 0.7, 0.75, 0.7, 0.7], right_from=1, rule_rows={7, 14}, font_pt=8.2)
+    w_tbl(doc, "Table 4: Model 1 Short-Run Two-Way Fixed Effects Estimates", ["Variable ($t-1$)", "Coef.", "SE", "Clus. $p$", "Wild $p$", "1-SD (pp)", "1-SD (SD)"], t4_rows, [2.35, 0.7, 0.7, 0.7, 0.75, 0.7, 0.7], right_from=1, rule_rows={7, 14}, font_pt=8.2)
 
     w_h2(doc, "5.2 Long-Run and Multi-Year Estimates (Model 2 and Auxiliary Horizons)")
+    w_p(
+        doc,
+        r"Table 5 presents the averaged-out Mundlak between-state coefficients alongside 14-year long differences and 19-state pairwise correlations (also plotted in Figure 2). Averaged across the 19 states, Core 6 accounts for 83.5% ($R^2_b = 0.835$) of cross-state variance in Factory GFCF and 66.9% ($R^2_b = 0.669$) in CMIE investment. Three findings emerge:",
+    )
+    w_num(
+        doc,
+        r"1. Sustained Productivity ($\text{prod}$): ",
+        r"Cross-state averages show an even stronger productivity gradient in Factory GFCF ($\hat{\beta}_{\text{prod}}^{\text{between}} = +2.497$, $p_{\text{wild}} = 0.007$; $r = +0.724, p < 0.001$), mirrored in 14-year long differences ($\hat{\beta} = +3.194$, $p = 0.002$) and pairwise CMIE correlations ($r = +0.650, p = 0.003$).",
+    )
+    w_num(
+        doc,
+        r"2. Long-Run Growth Accelerator ($\text{growth}$): ",
+        r"Although annual growth is flat in Model 1, sustained growth enters positively and significantly across Model 2 Factory state averages ($+0.772, p_{\text{wild}} = 0.016$), the 1995–2022 RBI long-panel Mundlak check ($+1.114, p_{\text{wild}} = 0.038$), 14-year Factory differences ($+0.257, p = 0.012$), 5-year CMIE blocks ($+0.307, p_{\text{wild}} = 0.037$; Appendix D), and raw 19-state correlations ($r = +0.579, p = 0.009$ Factory; $r = +0.467, p = 0.044$ CMIE).",
+    )
+    w_num(
+        doc,
+        r"3. Compensatory Public Capex ($\text{capex}$) and Institutional Discipline: ",
+        r"Across state averages in Factory GFCF, $\hat{\beta}_{\text{capex}}^{\text{between}} = -0.737$ ($p_{\text{wild}} = 0.046$), while unadjusted correlations show lower fiscal deficits aligning with higher Factory GFCF ($r = -0.469, p = 0.043$) and higher Economic Freedom ($\text{EFSI}_{2013}$) aligning with higher CMIE investment ($r = +0.478, p = 0.039$). In contrast, naive 19-row OLS marked $\text{credit}_b$ significant ($p = 0.035$), which fails wild cluster bootstrap protection ($p_{\text{wild}} = 0.294$).",
+    )
     mf_b = rm[(rm["model"] == "Mundlak Factory GFCF (2005-2022 balanced)") & (rm["part"] == "between")].set_index("variable")
     mc_b = rm[(rm["model"] == "Mundlak CMIE invest (2005-2019 balanced)") & (rm["part"] == "between")].set_index("variable")
     ld_t = em[em["test"] == "Factory 14-yr Long Difference (2018-22 minus 2004-08)"].set_index("variable")
@@ -1185,10 +1319,14 @@ def write_docx():
         rf, rc, rd, cf, cc = mf_b.loc[v], mc_b.loc[v], ld_t.loc[v], cor_f.loc[v], cor_c.loc[v]
         t5_rows.append([rf"$\text{{{v}}}$", f"{rf['coef']:+.3f} ({fmt_p_doc(rf['p_wild'])})", f"{rc['coef']:+.3f} ({fmt_p_doc(rc['p_wild'])})", f"{rd['coef']:+.3f} ({fmt_p_doc(rd['p_wild'])})", f"{cf['coef']:+.3f} ({fmt_p_doc(cf['p_wild'])})", f"{cc['coef']:+.3f} ({fmt_p_doc(cc['p_wild'])})"])
     t5_rows.append([r"$\text{EFSI}_{2013}$", "—", "—", "—", f"{cor_f.loc['efsi', 'coef']:+.3f} ({fmt_p_doc(cor_f.loc['efsi', 'p_wild'])})", f"{cor_c.loc['efsi', 'coef']:+.3f} ({fmt_p_doc(cor_c.loc['efsi', 'p_wild'])})"])
-    w_tbl(doc, "Table 5: Model 2 Between-State, 14-Year Difference (R2=0.772), and 19-State Correlations", ["Variable", "Factory Betw.", "CMIE Betw.", "14-Yr Diff", "Factory Corr", "CMIE Corr"], t5_rows, [0.9, 1.15, 1.15, 1.15, 1.15, 1.15], right_from=1, font_pt=8.0)
-    w_fig(doc, "fig4_horizons_and_long_run.png", "Figure 2: Short-run within-state effects (left, blue) vs. long-run averaged state relationships (green & right panel).")
+    w_tbl(doc, "Table 5: Model 2 Between-State (Factory R2_b=0.835, CMIE R2_b=0.669), 14-Year Difference (R2=0.772), and 19-State Correlations", ["Variable", "Factory Betw.", "CMIE Betw.", "14-Yr Diff", "Factory Corr", "CMIE Corr"], t5_rows, [0.9, 1.15, 1.15, 1.15, 1.15, 1.15], right_from=1, font_pt=8.0)
+    w_fig(doc, "fig4_horizons_and_long_run.png", "Figure 2: Short-run within-state effects (left, blue) vs. long-run averaged state differences (green & right panel).")
 
-    w_h2(doc, "5.3 Cluster Heterogeneity and Robustness Summary")
+    w_h2(doc, "5.3 Cluster Heterogeneity Interactions")
+    w_p(
+        doc,
+        r"Table 6 checks whether short-run slopes differ across the three clusters from Section 3.4 via pooled cluster interaction regressions (retaining common year fixed effects across all 19 states). In Factory GFCF, $\text{prod}$ significantly drives next-year investment inside [[b]]Cluster 1[[/b]] ($+1.808, p_{\text{wild}} < 0.001$) and [[b]]Cluster 2[[/b]] ($+1.208, p_{\text{wild}} = 0.040$), while annual swings inside metal- and mineral-dominated Cluster 3 are noisier ($+0.136, p_{\text{wild}} = 0.798$). In CMIE, $\text{prod}$ is positive across all groups and reaches $p < 0.05$ in Cluster 1 ($+1.136, p_{\text{wild}} = 0.039$). Importantly, neither $\text{credit}$ nor $\text{capex}$ turns significant inside [[i]]any[[/i]] cluster in either dataset ($p_{\text{wild}} \ge 0.150$).",
+    )
     t6_rows = []
     for focal in ["prod", "credit", "capex"]:
         cm_sub = ec[ec["test"] == f"Pooled interaction: {focal} x Cluster"].set_index("variable")
@@ -1198,33 +1336,105 @@ def write_docx():
             row.append(f"{fp[k][1]:+.3f} ({fmt_p_doc(fp[k][3])})")
             row.append(f"{cm_sub.loc[f'g{k+1}', 'coef']:+.3f} ({fmt_p_doc(cm_sub.loc[f'g{k+1}', 'p_wild'])})")
         t6_rows.append(row)
-    w_tbl(doc, "Table 6: Pooled Cluster Interaction Estimates Across Clusters 1, 2, and 3", ["Focal Var.", "Cl.1 Factory", "Cl.1 CMIE", "Cl.2 Factory", "Cl.2 CMIE", "Cl.3 Factory", "Cl.3 CMIE"], t6_rows, [0.85, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95], right_from=1, font_pt=7.8)
-    w_fig(doc, "fig3_robustness_forest.png", "Figure 3: Stability of prod across 14 specifications, including 1995–2004 vs. 2005–2023 structural break.")
+    w_tbl(doc, "Table 6: Pooled Cluster Interaction Estimates Across Clusters 1, 2, and 3 (Coef. and Wild p in parentheses)", ["Focal Var.", "Cl.1 Factory", "Cl.1 CMIE", "Cl.2 Factory", "Cl.2 CMIE", "Cl.3 Factory", "Cl.3 CMIE"], t6_rows, [0.85, 0.95, 0.95, 0.95, 0.95, 0.95, 0.95], right_from=1, font_pt=7.8)
+
+    w_h2(doc, "5.4 Robustness Checks and Structural Break")
+    w_p(
+        doc,
+        r"Table 7 and Figure 3 summarize sensitivity analyses for $\text{prod}$ (detailed tables appear in Appendices A–D). On Factory GFCF, $\text{prod}$ survives all 19/19 single-state drops ($p_{\text{wild}} \in [0.0001, 0.0063]$), COVID-19 exclusion ($p_{\text{wild}} = 0.0007$), 95th-percentile capping ($p_{\text{wild}} = 0.0006$), adding State Own Tax Revenue ($p_{\text{wild}} = 0.0007$), deeper two-year lags ($p_{\text{wild}} = 0.017$), perpetual-inventory public capital stock ($p_{\text{wild}} = 0.0006$), 3-year cumulative investment ($p_{\text{wild}} = 0.005$), and replacing year dummies with a linear time trend ($p_{\text{wild}} = 0.0009$). On CMIE, $\text{prod}$ holds in 15/19 state drops, survives 95th-percentile capping ($p_{\text{wild}} = 0.032$) and 2-year MA smoothing ($p_{\text{wild}} = 0.034$). On the 29-year RBI panel, $\text{prod}$ passes all 16/16 state drops ($p_{\text{wild}} \in [0.0088, 0.0345]$); splitting the historical window reveals that year-to-year factory responsiveness emerged post-2005 ($+1.589, p_{\text{wild}} = 0.029$) rather than during the 1995–2004 post-liberalization adjustment decade ($+0.132, p_{\text{wild}} = 0.865$).",
+    )
+    t7_specs = [
+        ("Factory Core 6 baseline (2005–23)", rr, "model", "Factory GFCF (2005-2023, t-1): Core 6"),
+        ("Factory Balanced panel (2005–22)", rr, "model", "Factory GFCF (2005-2022 balanced, t-1): Core 6"),
+        ("Factory Excluding COVID (2020 dropped)", rr, "model", "Factory GFCF (2005-2023 excl COVID 2020): Core 6"),
+        ("Factory + Own Tax Revenue (SOTR)", rr, "model", "Factory GFCF (2005-2023, t-1): Core 6 + SOTR"),
+        ("Factory Capped at 95th percentile", rr, "model", "Factory GFCF (2005-2023, capped 95th pct): Core 6"),
+        ("Factory Deeper 2-year lag ($t-2$)", rr, "model", "Factory GFCF (2005-2023, t-2): Core 6"),
+        ("Factory + Public Capital Stock (PIM)", el, "test", "Factory (2005-2023): log Public Capital Stock (Core 6)"),
+        ("Factory 3-yr cumulative investment", el, "test", "Factory cumulative 3-yr invest (t..t+2) on t-1 Core 6"),
+        ("Factory State FE + linear time trend", em, "test", "Factory State FE + linear trend (Core 6)"),
+        ("CMIE Core 6 baseline (2005–19)", rr, "model", "CMIE invest (2005-2019, t-1): Core 6"),
+        ("CMIE Capped at 95th percentile", rr, "model", "CMIE invest (2005-2019, capped 95th pct): Core 6"),
+        ("CMIE 2-yr smoothed (MA2, lag $t-2$)", rr, "model", "CMIE 2-yr smoothed (t-2): Core 6"),
+        ("29-yr RBI Panel (1995–2023, Core 5)", lr, "model", "Full 1995-2023 (t-1): Core 5"),
+        ("29-yr Split: Early decade (1995–2004)", lr, "model", "Early decade 1995-2004 (t-1): Core 5"),
+        ("29-yr Split: Modern era (2005–2023)", lr, "model", "Recent decades 2005-2023 (t-1): Core 5"),
+    ]
+    t7_doc_rows = []
+    for lbl, df_src, col, key in t7_specs:
+        r = df_src[(df_src[col] == key) & (df_src["variable"] == "prod")].iloc[0]
+        t7_doc_rows.append([lbl, str(int(r["n"])), f"{r['coef']:+.3f}", f"{r['se']:.3f}", f"{r['p_clustered']:.3f}", fmt_p_doc(r["p_wild"])])
+    w_tbl(doc, "Table 7: Summary of Robustness Checks Across Alternative Samples, Lags, and Outliers (prod Coefficient)", ["Specification Check", "Obs.", "Coef.", "Clus. SE", "Clus. p", "Wild p"], t7_doc_rows, [2.6, 0.55, 0.85, 0.85, 0.85, 0.9], right_from=1, font_pt=8.0)
+    w_fig(doc, "fig3_robustness_forest.png", "Figure 3: Coefficient estimates and 95% clustered confidence intervals for prod across 14 core specifications and historical sub-periods.")
 
     # Section 6 & 7
     w_h1(doc, "6. Discussion and Identification Scope")
-    w_p(
+    w_p(doc, "Four substantive lessons emerge from combining our short-run, long-run, and cluster evidence:")
+    w_num(
         doc,
-        r"Four implications follow from the combined results. First, formal manufacturing productivity ($\text{prod}$) precedes next-year investment consistently "
-        r"because most annual private capex in India expands existing brownfield clusters via supplier networks and skilled labor pooling (Ghani, Kerr, and O'Connell, 2014). "
-        r"Second, public $\text{capex}$ fails short-run triggers and turns negative across states ($\hat{\beta}^{\text{between}}_{\text{capex}} = -0.737, p_{\text{wild}} = 0.046$) "
-        r"due to compensatory fiscal spending in lagging states, GSDP denominator scale, and mixed outlay composition (Blejer and Khan, 1984; Bahal, Raissi, and Tulin, 2018). "
-        r"Third, national RBI credit cycles are absorbed by Year Fixed Effects $\gamma_t$, while sustained $\text{growth}$, fiscal discipline ($\text{deficit}$), and $\text{EFSI}_{2013}$ "
-        r"emerge over 5–15 year horizons. Fourth, without randomized state lotteries or external instruments, the models prove temporal precedence and long-run equilibrium co-evolution rather than strict randomized causality.",
+        "1. Why Formal Manufacturing Productivity Precedes Next-Year Investment: ",
+        r"In Indian states, most annual private capital formation takes the form of brownfield capacity expansion inside existing industrial ecosystems. Higher value added per worker-resident directly reflects both firm profitability and local agglomeration depth (skilled labor pools and input–output supplier linkages; [[b]]Ghani, Kerr, and O'Connell, 2014[[/b]]). Cross-validating RBI Factory GFCF ($p_{\text{wild}} < 0.001$) against independent CMIE private project completions ($p_{\text{wild}} = 0.022$) ensures this result is not driven by shared ASI survey artifacts.",
     )
+    w_num(
+        doc,
+        "2. Why Government Capex Appears Neutral Short-Run and Negative Across States: ",
+        r"Public capital expenditure fails at lags $t-1$ through $t-5$ and when accumulated into a perpetual-inventory public capital stock ($p_{\text{wild}} = 0.605$ Factory; 0.729 CMIE). Meanwhile, its negative Mundlak between-state estimate ($\hat{\beta}^{\text{between}}_{\text{capex}} = -0.737, p_{\text{wild}} = 0.046$) reflects [[i]]compensatory fiscal spending and denominator scale[[/i]] rather than infrastructure harming private investment. As shown in Table 3, lagging Cluster 1 and catch-up Cluster 3 states deploy 2.29–2.97% of smaller GDPs on public capital outlays, whereas Cluster 2 private hubs average only 1.92% against large private economies. RBI Table 174 also aggregates core industrial infrastructure alongside social and administrative assets ([[b]]Blejer and Khan, 1984[[/b]]; [[b]]Bahal, Raissi, and Tulin, 2018[[/b]]).",
+    )
+    w_num(
+        doc,
+        "3. Why Bank Credit and Macro Policies Stay Muted Year-to-Year: ",
+        r"Monetary policy rates and banking liquidity cycles are set nationally by the RBI and absorbed by Year Fixed Effects $\gamma_t$. Indeed, dropping year fixed effects in Appendix C restores commercial bank credit ($p_{\text{wild}} = 0.009$). Similarly, aggregate power consumption per capita includes unmetered agricultural usage rather than dedicated industrial reliability. Over longer 5-to-15-year comparisons, however, sustained growth ($\text{growth}$), fiscal restraint (lower $\text{deficit}$), and economic freedom ($\text{EFSI}_{2013}$) clearly distinguish high-investing states.",
+    )
+    w_num(
+        doc,
+        "4. Identification Scope and Limitations: ",
+        r"Because policies and industrial productivity are not randomly allocated via lotteries or external instrumental variables, neither Model 1 nor Model 2 proves randomized experimental causality. Model 1 establishes robust temporal precedence and conditional predictability under predetermined lags, fixed state/year controls, linear state trends, and exhaustive outlier checks, while Model 2 documents long-run structural co-evolution. Future extensions exploiting exogenous staggered policy shocks (such as industrial corridor rollouts or state grid privatization timing) could sharpen causal identification.",
+    )
+
     w_h1(doc, "7. Conclusion")
     w_p(
         doc,
-        r"Disentangling annual shocks from cross-state averages clarifies private investment dynamics in India. Under a clean Core 6 specification, formal factory "
-        r"productivity ($\text{prod}$) is the sole consistent short-run driver across official ASI factory GFCF (2005–2023), CMIE completions (2005–2019), and 29 years of RBI data (1995–2023). "
-        r"Longer horizons add sustained economic growth ($\text{growth}$) as a joint determinant ($R^2_b = 0.835$), while state public outlays substitute compensatorily in weaker private-sector states.",
+        r"Separating short-run annual adjustments from long-run state fundamentals resolves longstanding contradictions in sub-national Indian investment studies. After purging collinear predictors and GSDP denominator bias, our clean Core 6 model shows that formal manufacturing productivity ($\text{prod}$) is the sole variable that reliably precedes higher private investment year-to-year across both official ASI factories (2005–2023) and CMIE project completions (2005–2019), as well as over 29 years of historical RBI data (1995–2023, concentrated post-2005). Over longer multi-year horizons, sustained economic growth joins factory productivity as a central driver ($R^2_b = 0.835$; 14-year difference $R^2 = 0.772$), while state public capital outlays compensate for missing private clusters rather than triggering rapid annual crowding-in. Policy strategies focused purely on short-term budget outlays or checklists are therefore unlikely to ignite immediate private investment unless paired with reforms that raise manufacturing productivity and sustain long-run state growth.",
     )
 
+    # References
+    w_h1(doc, "References")
+    refs = [
+        "Bahal, G., Raissi, M., & Tulin, V. (2018). Crowding-out or crowding-in? Public and private investment in India. [[i]]World Development[[/i]], 109, 323–333.",
+        "Bell, A., & Jones, K. (2015). Explaining fixed effects: Random effects modeling of time-series cross-sectional and panel data. [[i]]Political Science Research and Methods[[/i]], 3(1), 133–153.",
+        "Blejer, M. I., & Khan, M. S. (1984). Government policy and private investment in developing countries. [[i]]IMF Staff Papers[[/i]], 31(2), 379–403.",
+        "Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for inference with clustered errors. [[i]]The Review of Economics and Statistics[[/i]], 90(3), 414–427.",
+        "Debroy, B., Bhandari, L., & Aiyar, S. S. A. (2013). [[i]]Economic Freedom of the States of India 2013[[/i]]. New Delhi: Academic Foundation.",
+        "Ghani, E., Kerr, W. R., & O'Connell, S. D. (2014). Spatial determinants of entrepreneurship in India. [[i]]Regional Studies[[/i]], 48(6), 1071–1089.",
+        "Greene, J., & Villanueva, D. (1991). Private investment in developing countries: An empirical analysis. [[i]]IMF Staff Papers[[/i]], 38(1), 33–58.",
+        "MacKinnon, J. G., & Webb, M. D. (2017). Wild bootstrap inference for wildly different cluster sizes. [[i]]Journal of Applied Econometrics[[/i]], 32(2), 233–254.",
+        "Mundlak, Y. (1978). On the pooling of time series and cross section data. [[i]]Econometrica[[/i]], 46(1), 69–85.",
+        "Wooldridge, J. M. (2019). Correlated random effects models with unbalanced panels. [[i]]Journal of Econometrics[[/i]], 211(1), 131–150.",
+    ]
+    for ref in refs:
+        pr = doc.add_paragraph()
+        pr.paragraph_format.left_indent = Inches(0.3)
+        pr.paragraph_format.first_line_indent = Inches(-0.3)
+        pr.paragraph_format.space_after = Pt(2.5)
+        pr.paragraph_format.line_spacing = 1.12
+        add_rich(pr, ref, size=9.8)
+
     # Appendices A-E in Word
-    w_h1(doc, "Appendices A–E: Full Diagnostics, LOO Tables, Extended Controls & State Profiles")
+    doc.add_page_break()
+    w_h1(doc, "Appendix A: Collinearity Audit and Ratio-Denominator Tests")
     c6_v = rv[rv["spec"] == "Core 6 (2004-2022)"].set_index("variable")
-    ta1_rows = [[rf"$\text{{{v}}}$", f"{vw:.3f}", f"{vb:.3f}", f"{c6_v.loc[v, 'vif_within']:.3f}" if v in c6_v.index else "—", f"{c6_v.loc[v, 'vif_between']:.3f}" if v in c6_v.index else "dropped"] for v, vw, vb in ORIG_9_VIF]
-    w_tbl(doc, "Table A1: Variance Inflation Factors (Original 9-Var vs. Core 6)", ["Variable", "Orig. Within VIF", "Orig. Betw. VIF", "Core 6 Within VIF", "Core 6 Betw. VIF"], ta1_rows, [1.2, 1.35, 1.35, 1.35, 1.35], right_from=1)
+    c7_v = rv[rv["spec"] == "Core 6 + SOTR (2004-2022)"].set_index("variable")
+    ta1_rows = []
+    for v, vw, vb in ORIG_9_VIF:
+        ta1_rows.append([
+            rf"$\text{{{v}}}$", f"{vw:.3f}", f"{vb:.3f}",
+            f"{c6_v.loc[v, 'vif_within']:.3f}" if v in c6_v.index else "—",
+            f"{c6_v.loc[v, 'vif_between']:.3f}" if v in c6_v.index else "dropped",
+            f"{c7_v.loc[v, 'vif_within']:.3f}" if v in c7_v.index else "—",
+            f"{c7_v.loc[v, 'vif_between']:.3f}" if v in c7_v.index else "dropped",
+        ])
+    ta1_rows.append([r"$\text{sotr}$", "—", "—", "—", "—", f"{c7_v.loc['sotr', 'vif_within']:.3f}", f"{c7_v.loc['sotr', 'vif_between']:.3f}"])
+    w_tbl(doc, "Table A1: Variance Inflation Factors (Original 9-Var vs. Core 6 vs. Core 6 + SOTR)", ["Variable", "9V Within", "9V Betw.", "C6 Within", "C6 Betw.", "+SOTR W", "+SOTR B"], ta1_rows, [1.0, 0.9, 0.9, 0.95, 0.95, 0.95, 0.95], right_from=1, font_pt=8.0)
 
     den_keys = [
         ("Baseline: completed / year-t GSDP", "Baseline: completed / year-t GSDP"),
@@ -1245,6 +1455,8 @@ def write_docx():
         ta2_rows.append([lbl, str(int(rsz["n"])), f"{rsz['within_r2']:.3f}", f"{sz_s} ({fmt_p_doc(rsz['p_wild'])})", f"{pr_s} ({fmt_p_doc(rpr['p_wild'])})", gr_s])
     w_tbl(doc, "Table A2: Denominator-Trap Proof and CMIE Smoothing", ["Outcome Scaling", "Obs.", "Within R2", "size Coef (Wild p)", "prod Coef (Wild p)", "growth (Wild p)"], ta2_rows, [1.9, 0.45, 0.7, 1.25, 1.25, 1.05], right_from=1, font_pt=7.8)
 
+    doc.add_page_break()
+    w_h1(doc, "Appendix B: Leave-One-State-Out Estimates")
     floo = rl[rl["model"].str.startswith("Factory LOO without ")].copy(); floo["st"] = floo["model"].str.replace("Factory LOO without ", "", regex=False); floo = floo.set_index("st")
     cloo = rl[rl["model"].str.startswith("CMIE LOO without ")].copy(); cloo["st"] = cloo["model"].str.replace("CMIE LOO without ", "", regex=False); cloo = cloo.set_index("st")
     lloo = lr[lr["model"].str.startswith("LOO without ")].copy(); lloo["st"] = lloo["model"].str.replace("LOO without ", "", regex=False); lloo = lloo.set_index("st")
@@ -1253,8 +1465,11 @@ def write_docx():
         rf, rc = floo.loc[s], cloo.loc[s]
         ls = [f"{lloo.loc[s, 'coef']:+.3f}", fmt_p_doc(lloo.loc[s, 'p_wild'])] if s in lloo.index else ["—", "—"]
         tb1_rows.append([s, f"{rf['coef']:+.3f}", fmt_p_doc(rf["p_wild"]), f"{rc['coef']:+.3f}", fmt_p_doc(rc["p_wild"]), ls[0], ls[1]])
-    w_tbl(doc, "Table B1: Complete Leave-One-State-Out Results for prod", ["Excluded State", "Fac. Coef", "Fac. Wild p", "CMIE Coef", "CMIE Wild p", "29-yr Coef", "29-yr Wild p"], tb1_rows, [1.5, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85], right_from=1, font_pt=8.0)
+    w_tbl(doc, "Table B1: Complete Leave-One-State-Out Results for prod (19/19 Factory, 15/19 CMIE, 16/16 Historical Pass p < 0.05)", ["Excluded State", "Fac. Coef", "Fac. Wild p", "CMIE Coef", "CMIE Wild p", "29-yr Coef", "29-yr Wild p"], tb1_rows, [1.5, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85], right_from=1, font_pt=8.0)
     w_fig(doc, "fig2_leave_one_out.png", "Figure 4: Wild bootstrap p-values for prod upon dropping each state sequentially.")
+
+    doc.add_page_break()
+    w_h1(doc, "Appendix C: Extra Policy Controls, Deep Lags, and Public Capital Stock")
 
     ext_keys = [
         ("CMIE 9 + SOTR (2005-19)", "CMIE 9 + SOTR (2005-2019)", "sotr"),
@@ -1287,10 +1502,15 @@ def write_docx():
     ]:
         sub = el[el["test"] == key].set_index("variable")
         tc2_rows.append([lbl, str(int(sub["n"].iloc[0])), f"{sub.loc['prod', 'coef']:+.3f} ({fmt_p_doc(sub.loc['prod', 'p_wild'])})", f"{sub.loc[capv, 'coef']:+.3f} ({fmt_p_doc(sub.loc[capv, 'p_wild'])})", f"{sub.loc['growth', 'coef']:+.3f} ({fmt_p_doc(sub.loc['growth', 'p_wild'])})", f"{sub.loc['credit', 'coef']:+.3f} ({fmt_p_doc(sub.loc['credit', 'p_wild'])}) [cr]"])
-    w_tbl(doc, "Table C2: Multi-Year Lags (t-1 to t-5), PIM Capital Stock, Cumulative 3-Yr & No Year FE", ["Experiment", "Obs.", "prod (Wild p)", "capex/stock", "growth", "deficit / [credit]"], tc2_rows, [1.55, 0.45, 1.15, 1.15, 1.15, 1.15], right_from=1, font_pt=7.7)
+    w_tbl(doc, "Table C2: Multi-Year Lags (t-1 to t-5), PIM Capital Stock (5% dep.), Cumulative 3-Yr & No Year FE ([cr] denotes credit)", ["Experiment", "Obs.", "prod (Wild p)", "capex/stock", "growth", "deficit / [credit]"], tc2_rows, [1.55, 0.45, 1.15, 1.15, 1.15, 1.15], right_from=1, font_pt=7.7)
 
+    doc.add_page_break()
+    w_h1(doc, "Appendix D: Machine Learning Benchmarks and Medium-Horizon Models")
     ml_sub = ec[ec["test"] == "ML 5-fold CV RMSE (within-FE CMIE)"]
-    td1_rows = [[str(r["variable"]), str(int(r["n"])), f"{r['coef']:.4f}", "5-fold within-FE CV RMSE"] for _, r in ml_sub.iterrows()]
+    td1_rows = [[r"[[i]]Panel A: 5-Fold Out-of-Sample CV RMSE on Within-FE CMIE Invest ($n=285$)[[/i]]", "", "", ""]]
+    for _, r in ml_sub.iterrows():
+        td1_rows.append([str(r["variable"]).replace("lambda=100", r"$\lambda=100$"), str(int(r["n"])), f"{r['coef']:.4f}", "—"])
+    td1_rows.append([r"[[i]]Panel B: Medium-Run 5-Year Era Blocks & State-FE + Linear Time Trend Models (Core 6)[[/i]]", "", "", ""])
     for lbl, key in [
         ("Factory 5-yr Blocks (t-1 era)", "Factory 5-yr Blocks Lagged 1 Era (State + Era FE)"),
         ("CMIE 5-yr Blocks (3 eras)", "CMIE 5-yr Blocks (3 eras, State + Era FE)"),
@@ -1298,13 +1518,28 @@ def write_docx():
         ("CMIE State FE + Linear Trend", "CMIE State FE + linear trend (Core 6)"),
     ]:
         sub = em[em["test"] == key].set_index("variable")
-        sigs = ", ".join(f"{v} ({sub.loc[v, 'coef']:+.3f}, {fmt_p_doc(sub.loc[v, 'p_wild'])})" for v in sub.index if sub.loc[v, "p_wild"] < 0.05) or "None < 0.05"
+        sigs = ", ".join(rf"$\text{{{v}}}$ ({sub.loc[v, 'coef']:+.3f}, {fmt_p_doc(sub.loc[v, 'p_wild'])})" for v in sub.index if sub.loc[v, "p_wild"] < 0.05) or "None < 0.05"
         td1_rows.append([lbl, str(int(sub["n"].iloc[0])), f"R2w={sub['within_r2'].iloc[0]:.3f}", sigs])
-    w_tbl(doc, "Table D1: Machine Learning 5-Fold CV Benchmarks and Medium-Horizon Specifications", ["Model / Benchmark", "Obs.", "RMSE / R2w", "Key Result / Significant Terms"], td1_rows, [1.85, 0.5, 0.95, 3.3], right_from=1, rule_rows={4}, font_pt=7.8)
+    w_tbl(doc, "Table D1: Machine Learning 5-Fold CV Benchmarks and Medium-Horizon Specifications", ["Model / Benchmark", "Obs.", "RMSE / R2w", "Key Result / Significant Terms"], td1_rows, [1.85, 0.5, 0.95, 3.3], right_from=1, rule_rows={5}, font_pt=7.8)
 
+    w_h1(doc, "Appendix E: State-Level Cluster Assignments and 2005–2023 Averages")
     st_df = build_state_means()
-    te1_rows = [[r["state"], str(int(r["cluster"])), f"{r['factory']:.2f}", f"{r['invest']:.2f}", f"{r['prod']:.2f}", f"{r['growth']:.2f}", f"{r['capex']:.2f}", f"{r['deficit']:.2f}", f"{r['credit']:.1f}", f"{r['power']:.2f}"] for _, r in st_df.iterrows()]
-    w_tbl(doc, "Table E1: State-Level Means (2005–2023 Factory & 2005–2019 CMIE) and Cluster Assignments", ["State", "Cl.", "Factory", "CMIE", "prod", "growth", "capex", "deficit", "credit", "power"], te1_rows, [1.45, 0.4, 0.6, 0.55, 0.55, 0.6, 0.55, 0.6, 0.65, 0.55], right_from=1, rule_rows={5, 11}, font_pt=8.0)
+    cl_doc_names = {
+        1: "[[i]]Cluster 1: Low-Factory / Higher-Deficit States[[/i]]",
+        2: "[[i]]Cluster 2: Core Industrial & Financial Hubs[[/i]]",
+        3: "[[i]]Cluster 3: Resource, Metal & Hill Manufacturing States[[/i]]",
+    }
+    te1_rows = []
+    last_cl, cl_rules = None, set()
+    for _, r in st_df.iterrows():
+        cl = int(r["cluster"])
+        if cl != last_cl:
+            if last_cl is not None:
+                cl_rules.add(len(te1_rows) - 1)
+            te1_rows.append([cl_doc_names[cl], "", "", "", "", "", "", "", "", ""])
+            last_cl = cl
+        te1_rows.append([r["state"], str(cl), f"{r['factory']:.2f}", f"{r['invest']:.2f}", f"{r['prod']:.2f}", f"{r['growth']:.2f}", f"{r['capex']:.2f}", f"{r['deficit']:.2f}", f"{r['credit']:.1f}", f"{r['power']:.2f}"])
+    w_tbl(doc, "Table E1: State-Level Means (2005–2023 Factory n=360 & 2005–2019 CMIE n=285) and Cluster Assignments", ["State", "Cl.", "Factory", "CMIE", "prod", "growth", "capex", "deficit", "credit", "power"], te1_rows, [1.45, 0.4, 0.6, 0.55, 0.55, 0.6, 0.55, 0.6, 0.65, 0.55], right_from=1, rule_rows=cl_rules, font_pt=8.0)
 
     doc.save(OUT_DOCX)
     print(f"Wrote {OUT_DOCX}")
