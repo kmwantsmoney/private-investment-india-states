@@ -10,6 +10,7 @@ Empirical panel econometric study of private investment across **19 major Indian
 ---
 
 ## Documentation & Reports
+- **Minimal Report Section (Data Description + Stats, Methodology & Final Results in LaTeX):** [LaTeX `.tex`](docs/Data_Methodology_Results.tex) | [Compiled `.pdf`](report/Data_Methodology_Results.pdf) | [Word OMML `.docx`](report/Data_Methodology_Results.docx) | [Markdown](docs/Data_Methodology_Results.md)
 - **Simple Everyday Plain-English Summary (Start Here!):** [docs/Plain_English_Findings.md](docs/Plain_English_Findings.md) | [Word `.docx`](report/Plain_English_Findings.docx)
 - **Research Methodology & Supporting Literature (LaTeX Notation):** [docs/Methodology.md](docs/Methodology.md) | [Word w/ Native Equations `.docx`](report/Methodology_LaTeX.docx) | [LaTeX Source `.tex`](docs/Methodology.tex) | [Typeset `.pdf`](report/Methodology.pdf)
 - **Complete Technical Log, All Tables & Q&A Guide (Markdown):** [docs/Experimentation_and_Findings.md](docs/Experimentation_and_Findings.md)
@@ -31,6 +32,7 @@ Empirical panel econometric study of private investment across **19 major Indian
 │   └── extra/                                              # Clean public state series (SOTR, T&D losses, BRAP EoDB, EFSI 2013, NH/Rail)
 ├── docs/
 │   ├── Plain_English_Findings.md                           # Non-technical everyday summary of all findings
+│   ├── Data_Methodology_Results.tex / .md                  # Minimal report section (data, methodology, results)
 │   ├── Methodology.md                                      # From-scratch LaTeX-notated TWFE, Mundlak & literature
 │   ├── Methodology.tex                                     # Standalone LaTeX source (compiles to Methodology.pdf)
 │   ├── Experimentation_and_Findings.md                     # Complete experimentation log, VIF/robustness tables & Q&A
@@ -40,6 +42,8 @@ Empirical panel econometric study of private investment across **19 major Indian
 │   ├── make_experiment_doc.py                              # Generates docs/figures/* & Experimentation_and_Findings.docx
 │   ├── make_plain_english_doc.py                           # Generates Plain_English_Findings.docx
 │   ├── make_methodology_doc.py                             # Generates Methodology_LaTeX.docx (native Word OMML equations)
+│   ├── make_report_section_doc.py                          # Generates minimal Data_Methodology_Results.docx
+│   ├── Data_Methodology_Results.pdf                        # Compiled minimal report section PDF
 │   └── Methodology.pdf                                     # Compiled 4-page LaTeX PDF
 └── results/                                                # All regression, VIF, LOO, ML, and long-horizon output CSVs
 ```

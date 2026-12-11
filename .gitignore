@@ -15,7 +15,7 @@
 !report/
 !report/*.py
 !report/*.docx
-!report/Methodology.pdf
+!report/*.pdf
 !report/fig*.png
 !data/
 !data/rbi/
