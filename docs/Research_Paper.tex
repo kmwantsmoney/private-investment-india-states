@@ -1,0 +1,545 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,enumitem,longtable,hyperref}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{setspace}
+\setstretch{1.12}
+\emergencystretch 1.2em
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=black}
+\graphicspath{{docs/figures/}{../docs/figures/}}
+
+\title{\textbf{Determinants of Private Investment across Indian States : Short-run and Long-run}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+
+\begin{abstract}
+\noindent We examine what drives private investment across 19 major Indian states over 2005--2023 and across a stitched 29-year benchmark for 16 undivided states (1995--2023). Comparing registered factory gross fixed capital formation (RBI/ASI) against CMIE completed private projects, we resolve severe predictor collinearity ($\text{wage}$, $\text{road}$) and ratio-denominator bias ($\text{size}$) in prior specifications to construct a parsimonious \texttt{Core 6} specification ($\text{prod}$, $\text{growth}$, $\text{capex}$, $\text{deficit}$, $\text{credit}$, $\text{power}$). Using Two-Way Fixed Effects for year-to-year changes, Mundlak Correlated Random Effects for averaged-out cross-state variation, and 9,999-draw wild cluster bootstraps, we find a clear horizon split. In the short run, only formal manufacturing productivity per person ($\text{prod}$) consistently precedes higher private investment next year ($+1.462$, $p_{\text{wild}} < 0.001$ Factory GFCF; $+0.983$, $p_{\text{wild}} = 0.022$ CMIE; $+1.470$, $p_{\text{wild}} = 0.014$ over 1995--2023), passing all 19 leave-one-state-out checks on Factory GFCF. Over medium and long horizons (Mundlak between-state regressions, $R^2_b = 0.835$; 14-year differences, $R^2 = 0.772$), sustained real economic growth ($\text{growth}$) joins productivity, while public capital outlay ($\text{capex}$) is flat year-to-year and negatively correlated across states due to compensatory fiscal spending in lagging states.
+
+\medskip
+\noindent \textbf{Keywords:} Private Investment, Indian States, Manufacturing Productivity, Crowding-In, Two-Way Fixed Effects, Mundlak Model, Wild Cluster Bootstrap. \\
+\noindent \textbf{JEL Classification:} E22, O14, O47, H72, C23.
+\end{abstract}
+
+\section{Introduction}
+Private capital formation differs sharply across Indian states. Industrialized states such as Gujarat, Maharashtra, Tamil Nadu, Karnataka, and resource-intensive industrializers such as Odisha and Chhattisgarh consistently absorb high private investment shares of Gross State Domestic Product (GSDP), while agrarian and populous states such as Bihar, Assam, and Uttar Pradesh attract substantially less. Understanding what actually drives this gap is essential for sub-national industrial policy, yet empirical state-level studies frequently mix short-run business-cycle fluctuations with slow-moving structural fundamentals, use overlapping predictors that flip coefficient signs, or rely on standard errors that over-reject with fewer than 20 states.
+
+This paper re-examines the determinants of private investment across Indian states while distinguishing cleanly between \textbf{short-run} (annual within-state deviations) and \textbf{long-run} (multi-year averaged cross-state and long-difference) horizons. Starting from a 9-variable CMIE completed-project specification across 19 major states, we diagnose three empirical pitfalls: (i) a mechanical denominator bias whereby scaling projects by current GSDP makes economy size ($\text{size}$) appear negatively signed, an artifact that vanishes ($p_{\text{wild}} = 0.540$) once investment is measured in constant rupees per capita; (ii) severe between-state multicollinearity among factory wages, road density, and factory productivity ($\text{VIF}_{\text{between}}(\text{prod}) = 8.072$, inverting long-run productivity signs); and (iii) lumpiness in CMIE completion dates that obscures annual capital formation dynamics.
+
+To address these issues, we develop a low-collinearity \texttt{Core 6} specification ($\text{prod}$, $\text{growth}$, $\text{capex}$, $\text{deficit}$, $\text{credit}$, $\text{power}$) evaluated primarily on official RBI/ASI registered factory gross fixed capital formation (GFCF, 2005--2023, $n = 360$) and cross-validated on CMIE project completions (2005--2019, $n = 285$) and a newly stitched 29-year RBI historical panel across 16 undivided states (1995--2023, $n = 463$). We pair Two-Way Fixed Effects (TWFE) with a Mundlak Correlated Random Effects decomposition, using 9,999-draw Rademacher wild cluster bootstraps throughout.
+
+Our findings establish a clean separation across time horizons. Year-to-year, formal factory value added per worker-resident ($\text{prod}$) is the sole reliable leading indicator across datasets, state drops, outlier caps, COVID exclusion, deeper lags, and linear trends, with its post-2005 effect driving the 29-year historical estimate. Government capital outlays, bank credit, fiscal deficits, power supply, and annual growth show no reliable 1-year trigger. However, once multi-year averages or 5-to-14-year trajectories are analyzed via Mundlak between-state regressions ($R^2_b = 0.835$) and long differences ($R^2 = 0.772$), sustained GSDP growth emerges strongly alongside productivity, while cross-state public capital outlays turn negative because fiscally lagging states rely heavier on government capital budgets relative to smaller GDPs.
+
+Section 2 reviews related literature; Section 3 details the data, \texttt{Core 6} construction, overall statistics, and empirical clustering of the 19 states; Section 4 presents both econometric models and bootstrap inference; Section 5 reports the main results, cluster checks, and robustness tests; Section 6 discusses mechanisms and causal caveats; Section 7 concludes. Complete collinearity audits, leave-one-out checks, lag/policy extensions, machine learning benchmarks, and state-level cluster tables appear in Appendices A--E.
+
+\section{Literature Review and Analytical Hypotheses}
+Cross-state differences in private investment link to four core strands of economic literature. First, spatial industrial studies in India emphasize local agglomeration and input--output externalities. Using establishment microdata, \textbf{Ghani, Kerr, and O'Connell (2014)} document strong manufacturing agglomeration and the ``Chinitz effect'' across Indian districts: existing formal manufacturing density, local supplier networks, and workforce capability lower entry friction and encourage new industrial investment. In state-year data, higher formal factory value added per capita ($\text{prod}$) summarizes this agglomeration and profitability channel, leading to immediate brownfield expansion.
+
+Second, developing-country investment studies based on the flexible accelerator framework show that private capital adjusts gradually toward desired capacity driven by sustained aggregate demand growth rather than single-year noise (\textbf{Blejer and Khan, 1984}; \textbf{Greene and Villanueva, 1991}). These studies also highlight how macroeconomic instability and high fiscal deficits constrain private investment over longer horizons. Accordingly, we expect $\text{growth}$ and fiscal discipline to register primarily across multi-year and cross-state regressions rather than 1-year fixed-effects deviations.
+
+Third, Indian macroeconomic research debates whether public capital outlays crowd in or crowd out private investment. Using CMIE CapEx data in a structural VECM framework, \textbf{Bahal, Raissi, and Tulin (2018)} show that public--private crowding-in operates across long-run cointegrating horizons and structural policy regimes rather than instantaneous 1-year intervals. \textbf{Blejer and Khan (1984)} and Indian sub-national public-finance studies (\textbf{Chakraborty and co-authors, NIPFP}) further highlight two complications: state capital budgets combine targeted infrastructure with non-industrial social or public-enterprise outlays, and poorer states often run higher public capex shares to compensate for absent private investment. Both mechanisms dampen short-run $\text{capex}$ multipliers and generate negative cross-state correlations.
+
+Fourth, institutional governance and ease of doing business affect capital location across federal states. Extending the Fraser economic freedom methodology to Indian states, \textbf{Debroy, Bhandari, and Aiyar (2013)} find that states with lighter regulatory burdens and stronger property/legal institutions attract more investment. Methodologically, our estimation follows \textbf{Mundlak (1978)}, \textbf{Bell and Jones (2015)}, and \textbf{Wooldridge (2019)} to recover both within-state and between-state parameters without invalid random-effects orthogonality assumptions, paired with \textbf{Cameron, Gelbach, and Miller (2008)} and \textbf{MacKinnon and Webb (2017)} to correct small-cluster ($G = 19$) standard error over-rejection via the wild cluster bootstrap-$t$.
+
+\section{Data, Variables, and State Clusters}
+
+\subsection{Sample Construction and Data Sources}
+We assemble an annual panel of $N = 19$ major Indian states: Andhra Pradesh (combined with Telangana post-2014), Assam, Bihar, Chhattisgarh, Gujarat, Haryana, Himachal Pradesh, Jharkhand, Karnataka, Kerala, Madhya Pradesh, Maharashtra, Odisha, Punjab, Rajasthan, Tamil Nadu, Uttar Pradesh, Uttarakhand, and West Bengal. Three estimation samples are built:
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Primary Sample --- RBI Registered Factory GFCF (2005--2023, $n = 360$):} Gross Fixed Capital Formation in registered factories from the Reserve Bank of India (\textit{Handbook of Statistics on Indian States [HSIS]}, Table~130, sourced from the Annual Survey of Industries [ASI]), scaled as $Y^{\text{Factory}}_{i,t} = 100 \times \text{Factory GFCF}_{i,t} / \text{Nominal GSDP}_{i,t}$ (Table~21 / HSIS). Gujarat 2023--24 is unavailable in the 2024--25 RBI release, leaving $360$ complete lagged observations.
+\item \textbf{Secondary Sample --- CMIE Completed Private Projects (2005--2019, $n = 285$):} Aggregate completed private-sector project values from the CMIE CapEx database scaled by nominal $\text{GSDP}_{i,t}$. Because ASI covers registered manufacturing only while CMIE covers infrastructure, power, and services as well, CMIE provides an independent cross-sector check outside ASI accounting.
+\item \textbf{Historical Robustness Sample (1995--2023, $n = 463$, $N = 16$):} Spliced from RBI HSIS (2015--16 PDF) tables onto 2024--25 Excel series along pre-2000 state boundaries (re-merging Jharkhand into Bihar, Chhattisgarh into Madhya Pradesh, Uttarakhand into Uttar Pradesh, and Telangana into Andhra Pradesh). All six stitched series match identically across overlapping years 2004--2014 ($r = 1.000000$). Because consistent state power series start in 2004, this 29-year sample omits $\text{power}$ (\texttt{Core 5}).
+\end{enumerate}
+
+\subsection{Variable Definitions and Collinearity Pruning (\texorpdfstring{\texttt{Core 6}}{Core 6})}
+All covariates enter lagged by one year ($t-1$) to prevent contemporaneous same-year feedback:
+\begin{equation}
+\mathbf{X}_{i,t-1} = \left(\text{prod}_{i,t-1},\; \text{growth}_{i,t-1},\; \text{capex}_{i,t-1},\; \text{deficit}_{i,t-1},\; \text{credit}_{i,t-1},\; \text{power}_{i,t-1}\right)^\top
+\end{equation}
+Table~\ref{tab:vars} lists formal definitions and sources. As documented in Appendix~A, three exploratory predictors from the original 9-variable model are excluded: (i) $\text{wage}$ ($\ln$ factory pay per person), which shares the workers denominator with $\text{prod}$ and correlates at $r_{\text{between}} = +0.832$ ($\text{VIF}_{\text{between}}(\text{prod}) = 8.072$), inverting the Mundlak cross-state slope on $\text{prod}$; (ii) $\text{road}$ ($\ln$ road density), which stops after 2019--20, contains $14$ reclassification jumps exceeding $30\%$, and correlates at $r = -0.717$ with $\text{prod}$; and (iii) $\text{size}$ ($\ln$ real GSDP), which mechanically shares nominal GSDP with $Y_{i,t}$ and disappears ($p_{\text{wild}} = 0.540$) when investment is scaled in real rupees per person. Under \texttt{Core 6}, all VIFs fall cleanly to $[1.07, 1.14]$ within states and $[1.40, 2.82]$ between states (Figure~\ref{fig:collin}, left panel).
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+\begin{tabular}{@{}lp{6.4cm}p{4.7cm}@{}}
+\toprule
+\textbf{Variable} & \textbf{Formal Definition \& Official Source} & \textbf{Economic Channel} \\
+\midrule
+$Y^{\text{Factory}}_{i,t}$ & $100 \times \text{ASI Factory GFCF}_{i,t} / \text{Nominal GSDP}_{i,t}$ (RBI T.\ 130) & Registered industrial investment (\% GSDP) \\
+$Y^{\text{CMIE}}_{i,t}$ & $100 \times \text{Completed Private Projects}_{i,t} / \text{GSDP}_{i,t}$ (CMIE) & Cross-sector private investment (\% GSDP) \\
+$\text{prod}_{i,t-1}$ & $\ln(\text{Factory NVA}_{i,t-1} / \text{Persons Engaged}_{i,t-1})$ (RBI T.\ 123, 127) & Formal productivity, profitability \& clusters \\
+$\text{growth}_{i,t-1}$ & $100 \times (\text{Real GSDP}_{i,t-1} / \text{Real GSDP}_{i,t-2} - 1)$ (RBI T.\ 22) & Flexible accelerator \& demand expansion \\
+$\text{capex}_{i,t-1}$ & $100 \times \text{Govt.\ Cap.\ Outlay}_{i,t-1} / \text{GSDP}_{i,t-1}$ (RBI T.\ 174) & Public capital crowding-in vs.\ compensation \\
+$\text{deficit}_{i,t-1}$ & $100 \times \text{Gross Fiscal Deficit}_{i,t-1} / \text{GSDP}_{i,t-1}$ (RBI T.\ 164) & Fiscal discipline vs.\ borrowing pressure \\
+$\text{credit}_{i,t-1}$ & $100 \times \text{Bank Credit}_{i,t-1} / \text{GSDP}_{i,t-1}$ (RBI T.\ 156) & Regional banking depth \& credit availability \\
+$\text{power}_{i,t-1}$ & $\ln(\text{Power Consumption/Capita}_{i,t-1})$ (RBI T.\ 138, AP/TS wt.) & Electricity supply infrastructure \\
+\bottomrule
+\end{tabular}
+\caption{Variable Definitions and Sources (\texttt{Core 6})}\label{tab:vars}
+\end{table}
+
+\subsection{Overall Descriptive Statistics}
+Table~\ref{tab:desc} reports sample moments across all three samples. Average private investment sits near $3.13\%$ of GSDP for registered Factory GFCF and $2.48\%$ for CMIE project completions, with CMIE displaying noticeably higher within-state volatility ($SD_{\text{within}} = 2.32$ vs.\ $1.87$ percentage points) due to discrete project-completion dates. Small negative Factory GFCF observations occur rarely when annual asset disposals or depreciation adjustments exceed gross additions in small industrial states; negative fiscal deficits denote budget surpluses.
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Variable} & \textbf{Obs.} & \textbf{Mean} & \textbf{Std.\ Dev.} & \textbf{Within SD} & \textbf{Median} & \textbf{Min.} & \textbf{Max.} \\
+\midrule
+\multicolumn{8}{l}{\textit{Panel A: Primary Core Sample (2005--2023 Factory GFCF, 19 States)}} \\
+$Y^{\text{Factory}}_{i,t}$ (\% GSDP) & 360 & 3.132 & 2.542 & 1.873 & 2.359 & -0.713 & 14.572 \\
+$\text{prod}_{i,t-1}$ ($\ln$ Rs/person) & 360 & 13.282 & 0.597 & 0.423 & 13.331 & 10.762 & 14.764 \\
+$\text{growth}_{i,t-1}$ (\%) & 360 & 6.970 & 4.479 & 4.385 & 7.076 & -12.098 & 20.517 \\
+$\text{capex}_{i,t-1}$ (\% GSDP) & 360 & 2.426 & 1.147 & 0.703 & 2.343 & 0.471 & 6.462 \\
+$\text{deficit}_{i,t-1}$ (\% GSDP) & 360 & 2.795 & 1.608 & 1.407 & 2.703 & -2.966 & 12.375 \\
+$\text{credit}_{i,t-1}$ (\% GSDP) & 360 & 36.056 & 19.650 & 5.053 & 31.020 & 10.327 & 114.142 \\
+$\text{power}_{i,t-1}$ ($\ln$ kWh/capita) & 360 & 6.549 & 0.725 & 0.245 & 6.701 & 4.357 & 7.726 \\
+\midrule
+\multicolumn{8}{l}{\textit{Panel B: Secondary CMIE Sample (2005--2019) and 29-Year Historical RBI Sample (1995--2023)}} \\
+$Y^{\text{CMIE}}_{i,t}$ (\% GSDP, 2005--19) & 285 & 2.480 & 2.762 & 2.322 & 1.720 & 0.000 & 17.534 \\
+$Y^{\text{Factory, 29-yr}}_{i,t}$ (1995--2023) & 463 & 3.141 & 2.606 & --- & 2.426 & -0.744 & 21.022 \\
+$\text{prod}_{i,t-1}$ (1995--2023) & 463 & 12.835 & 0.787 & --- & 12.894 & 11.069 & 14.764 \\
+\bottomrule
+\end{tabular}
+\caption{Descriptive Statistics of Primary, Secondary, and 29-Year Estimation Samples}\label{tab:desc}
+\end{table}
+
+\subsection{State Cluster Profiles and Economic Nature}
+To test whether average investment regimes or structural traits group states meaningfully without looking at investment outcomes, we apply $k$-means clustering ($k = 3$, 50 random starts) to standardized 2004--2018 covariate profiles of the 19 states. Table~\ref{tab:clusters} summarizes descriptive statistics by cluster, revealing three sharply distinct regional archetypes (full 19-state figures appear in Appendix~E):
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Cluster 1 --- Lagging Traditional / Higher-Deficit States ($n = 6$):} \textit{Assam, Bihar, Kerala, Punjab, Uttar Pradesh, West Bengal.} These states record the lowest average private investment rates ($1.40\%$ Factory GFCF; $0.84\%$ CMIE), slowest real GSDP growth ($6.14\%$), highest fiscal deficits ($3.14\%$ of GSDP), lowest electricity availability per capita ($6.06$ log kWh), and lowest formal factory productivity ($12.83$). Within this group, populous low-industry states such as Bihar ($0.49\%$ Factory) rely heavily on state capital outlays ($4.24\%$), whereas states like Kerala ($0.93\%$) and West Bengal ($1.51\%$) combine weak factory investment with persistently elevated deficits.
+\item \textbf{Cluster 2 --- Core Industrial and Financial Hubs ($n = 6$):} \textit{Andhra Pradesh, Gujarat, Haryana, Karnataka, Maharashtra, Tamil Nadu.} These states serve as India's mature manufacturing and financial centers, recording high private investment ($3.67\%$ Factory; $3.00\%$ CMIE), the fastest real GSDP growth ($7.82\%$), deepest commercial bank credit ($53.68\%$ of GSDP, led by Maharashtra at $101.6\%$), highest power infrastructure ($7.09$), the lowest fiscal deficits ($2.47\%$), and the lowest public capex ratios ($1.92\%$ of GSDP) as private capital drives growth.
+\item \textbf{Cluster 3 --- Resource-Intensive and Fiscal-Incentive Catch-Up States ($n = 7$):} \textit{Chhattisgarh, Himachal Pradesh, Jharkhand, Madhya Pradesh, Odisha, Rajasthan, Uttarakhand.} Paradoxically, this cluster posts the highest average investment shares ($4.16\%$ Factory; $3.44\%$ CMIE) and highest log factory value added per worker-resident ($13.67$), alongside the lowest bank credit depth ($24.61\%$) and highest public capital expenditure ($2.97\%$ of GSDP). Capital-intensive metals, power, and tax-incentivized pharmaceutical plants in smaller-population mineral/hill states (such as Odisha $6.63\%$, Uttarakhand $4.95\%$, Chhattisgarh $4.65\%$, and Jharkhand $4.63\%$) generate large factory output per resident and large capital ratios relative to moderate GSDP bases, financed primarily outside local commercial banking hubs.
+\end{enumerate}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+{\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Cluster 1 ($N=6, n=114$)}} & \multicolumn{2}{c}{\textbf{Cluster 2 ($N=6, n=113$)}} & \multicolumn{2}{c}{\textbf{Cluster 3 ($N=7, n=133$)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Variable} & \textbf{Mean (SD)} & \textbf{[Min, Max]} & \textbf{Mean (SD)} & \textbf{[Min, Max]} & \textbf{Mean (SD)} & \textbf{[Min, Max]} \\
+\midrule
+Factory GFCF (\% GSDP) & 1.40 (0.88) & [0.14, 4.64] & 3.67 (2.06) & [-0.46, 10.81] & 4.16 (3.06) & [-0.71, 14.57] \\
+CMIE Invest (\% GSDP) & 0.84 (0.92) & [0.00, 4.85] & 3.00 (2.37) & [0.60, 17.53] & 3.44 (3.44) & [0.03, 14.58] \\
+Factory Productivity ($\ln$) & 12.83 (0.57) & [10.76, 13.88] & 13.28 (0.47) & [12.04, 14.09] & 13.67 (0.43) & [12.41, 14.76] \\
+Real GSDP Growth (\%) & 6.14 (3.93) & [-8.49, 16.18] & 7.82 (4.08) & [-9.50, 15.21] & 6.96 (5.10) & [-12.10, 20.52] \\
+Govt.\ Cap.\ Outlay (\% GSDP) & 2.29 (1.57) & [0.47, 6.46] & 1.92 (0.54) & [0.80, 3.62] & 2.97 (0.84) & [1.16, 5.20] \\
+Fiscal Deficit (\% GSDP) & 3.14 (1.63) & [-1.53, 12.38] & 2.47 (1.15) & [-0.92, 6.35] & 2.78 (1.85) & [-2.97, 9.25] \\
+Bank Credit (\% GSDP) & 31.94 (11.78) & [10.33, 55.38] & 53.68 (23.90) & [19.81, 114.14] & 24.61 (5.85) & [12.22, 38.18] \\
+Power/Capita ($\ln$ kWh) & 6.06 (0.81) & [4.36, 7.73] & 7.09 (0.27) & [6.46, 7.62] & 6.51 (0.59) & [4.88, 7.43] \\
+\bottomrule
+\end{tabular}}
+\caption{Descriptive Statistics Across Blindly Identified Economic Clusters ($k$-means, $k=3$; CMIE $n = 90, 90, 105$)}\label{tab:clusters}
+\end{table}
+
+\section{Econometric Methodology}
+State-year panels combine temporal movements within each state and permanent structural gaps across states. Pooling all observations without decomposition confounds policy variables with unobserved geography ($\alpha_i$) and national macroeconomic cycles ($\gamma_t$). We pair two complementary estimators across identical \texttt{Core 6} covariates.
+
+\subsection{Short-Run Model: Two-Way Fixed Effects (TWFE)}
+To measure annual short-run responses within states, we estimate:
+\begin{equation}\label{eq:twfe}
+Y_{i,t} = \alpha_i + \gamma_t + \sum_{k=1}^{6} \beta_k X_{k,i,t-1} + \varepsilon_{i,t}
+\end{equation}
+where $\alpha_i$ denotes state fixed effects absorbing time-invariant endowments (coastline, mineral base, historical institutions), $\gamma_t$ denotes year fixed effects absorbing nationwide shocks (RBI monetary policy cycles, the 2008 global crisis, demonetization, GST, COVID-19), and $X_{k,i,t-1}$ enters lagged by one period ($t-1$). Double-demeaning via alternating projections removes $\alpha_i$ and $\gamma_t$:
+\begin{equation}
+\tilde{Y}_{i,t} = \sum_{k=1}^{6} \beta_k \tilde{X}_{k,i,t-1} + \tilde{\varepsilon}_{i,t}
+\end{equation}
+Here $\beta_k$ captures how above-trend changes in predictor $k$ inside state $i$ during year $t-1$ precede private investment in year $t$. Because $\alpha_i$ removes each state's multi-year mean, TWFE intentionally discards cross-state level variation.
+
+\subsection{Long-Run Model: Mundlak Correlated Random Effects (Between--Within)}
+Standard Random Effects assumes $\operatorname{Cov}(\alpha_i, \mathbf{X}_{i,t-1}) = \mathbf{0}$, which is violated when richer, coastal states simultaneously maintain higher productivity, deeper credit, and stronger growth. Following \textbf{Mundlak (1978)} and \textbf{Bell and Jones (2015)}, we parameterize $\alpha_i = \sum_{k=1}^{6} \delta_k \bar{X}_{k,i} + \eta_i$ across balanced panels (2005--2022 Factory $n=342$; 2005--2019 CMIE $n=285$; 1995--2022 RBI $n=448$) via orthogonal decomposition:
+\begin{equation}
+\bar{X}_{k,i} = \frac{1}{T} \sum_{t=1}^{T} X_{k,i,t-1}, \qquad X^{\text{within}}_{k,i,t-1} = X_{k,i,t-1} - \bar{X}_{k,i}
+\end{equation}
+Estimating both orthogonal components alongside year fixed effects $\gamma_t$ specifies:
+\begin{equation}
+Y_{i,t} = \gamma_t + \sum_{k=1}^{6} \beta_k^{\text{within}} \left(X_{k,i,t-1} - \bar{X}_{k,i}\right) + \sum_{k=1}^{6} \beta_k^{\text{between}} \bar{X}_{k,i} + u_{i,t}
+\end{equation}
+On balanced panels (\textbf{Wooldridge, 2019}), $\hat{\beta}_k^{\text{within}}$ is numerically identical to the TWFE estimate $\hat{\beta}_k$ in Equation~\eqref{eq:twfe}, while $\hat{\beta}_k^{\text{between}}$ matches cross-sectional OLS on the $N = 19$ state averages ($\bar{Y}_i = \theta_0 + \sum_k \theta_k \bar{X}_{k,i} + \nu_i$). Estimating the full panel simultaneously preserves exact cross-state slopes while allowing valid cluster-robust bootstrap inference rather than small-sample ($df = 12$) OLS tests on 19 rows. We complement Model~2 with 5-year blocks, 14-year long differences ($\bar{Y}_{i,2018\text{--}22} - \bar{Y}_{i,2004\text{--}08}$), and 19-state pairwise correlations for static indicators ($\text{EFSI}_{2013}$).
+
+\subsection{Finite-Cluster Inference via Restricted Wild Cluster Bootstrap-\texorpdfstring{$t$}{t}}
+With only $G = 19$ state clusters ($16$ in the 1995--2023 panel), asymptotic cluster-robust standard errors over-reject true null hypotheses (\textbf{Cameron, Gelbach, and Miller, 2008}). For every regression coefficient $\beta_j$, we compute $p_{\text{wild}}$ using $B = 9{,}999$ restricted Rademacher draws. Under $H_0: \beta_j = 0$, restricted predictions $\hat{f}^{(0)}_{i,t}$ and residuals $\hat{r}^{(0)}_{i,t}$ (from omitting variable $j$) are resampled at the state level using independent weights $w_i^{(b)} \in \{-1, +1\}$ to build $Y^{*(b)}_{i,t} = \hat{f}^{(0)}_{i,t} + w_i^{(b)} \hat{r}^{(0)}_{i,t}$, yielding:
+\begin{equation}
+p_{\text{wild}} = \frac{1 + \sum_{b=1}^{B} \mathbf{1}\!\left(|t^{*(b)}_j| \ge |t^{\text{actual}}_j|\right)}{B + 1}
+\end{equation}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.95\textwidth]{fig1_collinearity_and_core6.png}
+\caption{Left: Eliminating $\text{wage}$, $\text{road}$, and $\text{size}$ cuts between-state VIF from $8.07$ to $\le 2.82$. Right: Standardized 1-SD within-state effects in the \texttt{Core 6} TWFE specification.}\label{fig:collin}
+\end{figure}
+
+\section{Empirical Results}
+
+\subsection{Short-Run Year-to-Year Estimates (Model 1)}
+Table~\ref{tab:m1} reports the short-run TWFE estimates across all three datasets. On the primary RBI Factory GFCF series (Panel~A, $n = 360$, $R^2_{\text{within}} = 0.104$, $R^2_{\text{total}} = 0.698$), formal factory productivity ($\text{prod}$) enters positively and strongly significantly ($\hat{\beta} = +1.462$, cluster $p = 0.010$, $p_{\text{wild}} < 0.001$). A $+1$ within-state standard deviation rise in $\text{prod}$ (about $+25\%$ in real per-capita formal factory value added) predicts an additional $+0.329$ percentage points of GSDP in next-year factory investment ($+0.223$ SD). All five remaining policy and macro variables ($\text{power}$, $\text{growth}$, $\text{deficit}$, $\text{capex}$, $\text{credit}$) remain statistically indistinguishable from zero ($p_{\text{wild}} \in [0.230, 0.913]$).
+
+Panels B and C confirm that this pattern is not an artifact of ASI survey coverage or the post-2005 window. Across CMIE project completions (Panel~B, $n = 285$), $\text{prod}$ again stands out as the sole significant covariate ($\hat{\beta} = +0.983$, $p_{\text{wild}} = 0.022$, $+0.221$ pp effect). Across the 29-year unified RBI panel (Panel~C, $n = 463$), $\text{prod}$ retains nearly the same magnitude and statistical significance ($\hat{\beta} = +1.470$, $p_{\text{wild}} = 0.014$, $+0.269$ pp effect).
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Variable ($t-1$)} & \textbf{Coef.} ($\hat{\beta}_k$) & \textbf{Cluster SE} & \textbf{Cluster $p$} & \textbf{Wild $p$} & \textbf{1-SD (pp)} & \textbf{1-SD (SD)} \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel A: Primary --- RBI Factory GFCF (2005--2023, $n=360$, $R^2_{\text{within}}=0.104$, $R^2_{\text{total}}=0.698$)}} \\
+$\text{prod}$ & +1.462 & 0.505 & 0.010 & \textbf{$<$0.001$^{***}$} & +0.329 & +0.223 \\
+$\text{power}$ & +2.240 & 1.590 & 0.176 & 0.230 & +0.219 & +0.149 \\
+$\text{growth}$ & +0.036 & 0.049 & 0.471 & 0.520 & +0.112 & +0.076 \\
+$\text{deficit}$ & +0.074 & 0.065 & 0.271 & 0.288 & +0.091 & +0.062 \\
+$\text{capex}$ & -0.055 & 0.279 & 0.846 & 0.913 & -0.036 & -0.024 \\
+$\text{credit}$ & -0.009 & 0.029 & 0.759 & 0.765 & -0.031 & -0.021 \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel B: Secondary --- CMIE Completed Projects (2005--2019, $n=285$, $R^2_{\text{within}}=0.019$, $R^2_{\text{total}}=0.385$)}} \\
+$\text{prod}$ & +0.983 & 0.464 & 0.048 & \textbf{0.022$^{*}$} & +0.221 & +0.101 \\
+$\text{credit}$ & +0.056 & 0.056 & 0.329 & 0.362 & +0.161 & +0.074 \\
+$\text{deficit}$ & +0.111 & 0.120 & 0.366 & 0.372 & +0.129 & +0.059 \\
+$\text{capex}$ & -0.058 & 0.304 & 0.851 & 0.865 & -0.037 & -0.017 \\
+$\text{growth}$ & -0.010 & 0.047 & 0.833 & 0.854 & -0.031 & -0.014 \\
+$\text{power}$ & -0.298 & 2.181 & 0.893 & 0.901 & -0.028 & -0.013 \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel C: Historical Check --- 29-Year RBI Factory GFCF (1995--2023, \texttt{Core 5}, $n=463$, $R^2_{\text{within}}=0.031$, $R^2_{\text{total}}=0.613$)}} \\
+$\text{prod}$ & +1.470 & 0.446 & 0.005 & \textbf{0.014$^{*}$} & +0.269 & --- \\
+$\text{growth}$ & -0.030 & 0.022 & 0.192 & 0.192 & -0.094 & --- \\
+$\text{credit}$ & -0.015 & 0.017 & 0.394 & 0.634 & -0.088 & --- \\
+$\text{capex}$ & -0.038 & 0.199 & 0.853 & 0.840 & -0.027 & --- \\
+$\text{deficit}$ & -0.008 & 0.090 & 0.930 & 0.955 & -0.010 & --- \\
+\bottomrule
+\end{tabular}
+\caption{Model 1 Short-Run Two-Way Fixed Effects Estimates}\label{tab:m1}
+\end{table}
+
+\subsection{Long-Run and Multi-Year Estimates (Model 2 and Auxiliary Horizons)}
+Table~\ref{tab:m2} presents the averaged-out Mundlak between-state coefficients alongside 14-year long differences and 19-state pairwise correlations (also plotted in Figure~\ref{fig:horizons}). Averaged across the 19 states, \texttt{Core 6} accounts for $83.5\%$ ($R^2_b = 0.835$) of cross-state variance in Factory GFCF and $66.9\%$ ($R^2_b = 0.669$) in CMIE investment. Three findings emerge:
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Sustained Productivity ($\text{prod}$):} Cross-state averages show an even stronger productivity gradient in Factory GFCF ($\hat{\beta}_{\text{prod}}^{\text{between}} = +2.497$, $p_{\text{wild}} = 0.007$; $r = +0.724, p < 0.001$), mirrored in 14-year long differences ($\hat{\beta} = +3.194$, $p = 0.002$) and pairwise CMIE correlations ($r = +0.650, p = 0.003$).
+\item \textbf{Long-Run Growth Accelerator ($\text{growth}$):} Although annual growth is flat in Model~1, sustained growth enters positively and significantly across Model~2 Factory state averages ($+0.772, p_{\text{wild}} = 0.016$), the 1995--2022 RBI long-panel Mundlak check ($+1.114, p_{\text{wild}} = 0.038$), 14-year Factory differences ($+0.257, p = 0.012$), 5-year CMIE blocks ($+0.307, p_{\text{wild}} = 0.037$; Appendix~D), and raw 19-state correlations ($r = +0.579, p = 0.009$ Factory; $r = +0.467, p = 0.044$ CMIE).
+\item \textbf{Compensatory Public Capex ($\text{capex}$) and Institutional Discipline:} Across state averages in Factory GFCF, $\hat{\beta}_{\text{capex}}^{\text{between}} = -0.737$ ($p_{\text{wild}} = 0.046$), while unadjusted correlations show lower fiscal deficits aligning with higher Factory GFCF ($r = -0.469, p = 0.043$) and higher Economic Freedom ($\text{EFSI}_{2013}$) aligning with higher CMIE investment ($r = +0.478, p = 0.039$). In contrast, naive 19-row OLS marked $\text{credit}_b$ significant ($p = 0.035$), which fails wild cluster bootstrap protection ($p_{\text{wild}} = 0.294$).
+\end{enumerate}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+{\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Mundlak Between ($N=19$)}} & \textbf{14-Yr Diff (Factory)} & \multicolumn{2}{c}{\textbf{19-State Pairwise Corr.\ ($r$)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-6}
+\textbf{Variable} & \textbf{Factory ($R^2_b=0.835$)} & \textbf{CMIE ($R^2_b=0.669$)} & \textbf{2018--22 vs.\ 04--08} & \textbf{Factory} & \textbf{CMIE} \\
+\midrule
+$\text{prod}$ & +2.497 (\textbf{0.007$^{**}$}) & +1.528 (0.112) & +3.194 (\textbf{0.002$^{**}$}) & +0.724 (\textbf{$<$0.001$^{***}$}) & +0.650 (\textbf{0.003$^{**}$}) \\
+$\text{growth}$ & +0.772 (\textbf{0.016$^{*}$}) & +0.051 (0.847) & +0.257 (\textbf{0.012$^{*}$}) & +0.579 (\textbf{0.009$^{**}$}) & +0.467 (\textbf{0.044$^{*}$}) \\
+$\text{capex}$ & -0.737 (\textbf{0.046$^{*}$}) & +0.050 (0.902) & -0.464 (0.170) & +0.099 (0.688) & +0.113 (0.645) \\
+$\text{deficit}$ & -0.478 (0.403) & -0.532 (0.353) & +0.188 (0.214) & -0.469 (\textbf{0.043$^{*}$}) & -0.312 (0.193) \\
+$\text{credit}$ & -0.033 (0.294) & -0.023 (0.589) & -0.083 (0.087) & -0.117 (0.632) & -0.079 (0.747) \\
+$\text{power}$ & +0.076 (0.902) & +1.034 (0.138) & +0.542 (0.753) & +0.377 (0.112) & +0.446 (0.056) \\
+$\text{EFSI}_{2013}$ & --- & --- & --- & +0.416 (0.076) & +0.478 (\textbf{0.039$^{*}$}) \\
+\bottomrule
+\end{tabular}}
+\caption{Model 2 Averaged-Out Between-State Estimates, 14-Year Long Differences ($R^2 = 0.772$), and Cross-State Correlations ($p_{\text{wild}}$ or OLS/Pearson $p$ in parentheses)}\label{tab:m2}
+\end{table}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.95\textwidth]{fig4_horizons_and_long_run.png}
+\caption{Short-run within-state deviations (Panel~A blue) versus long-run averaged-out state differences (Panel~A green and Panel~B pairwise correlations across 19 states).}\label{fig:horizons}
+\end{figure}
+
+\subsection{Cluster Heterogeneity Interactions}
+Table~\ref{tab:clint} checks whether short-run slopes differ across the three clusters from Section~3.4 via pooled cluster interaction regressions (retaining common year fixed effects across all 19 states). In Factory GFCF, $\text{prod}$ significantly drives next-year investment inside \textbf{Cluster~1} ($+1.808, p_{\text{wild}} < 0.001$) and \textbf{Cluster~2} ($+1.208, p_{\text{wild}} = 0.040$), while annual swings inside metal- and mineral-dominated Cluster~3 are noisier ($+0.136, p_{\text{wild}} = 0.798$). In CMIE, $\text{prod}$ is positive across all groups and reaches $p < 0.05$ in Cluster~1 ($+1.136, p_{\text{wild}} = 0.039$). Importantly, neither $\text{credit}$ nor $\text{capex}$ turns significant inside \textit{any} cluster in either dataset ($p_{\text{wild}} \ge 0.150$).
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+{\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Cluster 1 (Traditional)}} & \multicolumn{2}{c}{\textbf{Cluster 2 (Industrial Hubs)}} & \multicolumn{2}{c}{\textbf{Cluster 3 (Resource/Hill)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Focal Var.} & \textbf{Factory} & \textbf{CMIE} & \textbf{Factory} & \textbf{CMIE} & \textbf{Factory} & \textbf{CMIE} \\
+\midrule
+$\text{prod}$ & +1.808 (\textbf{$<$0.001$^{***}$}) & +1.136 (\textbf{0.039$^{*}$}) & +1.208 (\textbf{0.040$^{*}$}) & +1.133 (0.504) & +0.136 (0.798) & +1.307 (0.292) \\
+$\text{credit}$ & +0.045 (0.264) & +0.061 (0.268) & -0.021 (0.554) & +0.035 (0.476) & -0.053 (0.216) & +0.135 (0.150) \\
+$\text{capex}$ & +0.085 (0.463) & -0.069 (0.606) & +0.376 (0.558) & -0.464 (0.851) & -0.345 (0.632) & -0.335 (0.523) \\
+\bottomrule
+\end{tabular}}
+\caption{Pooled Cluster Interaction Estimates (Coef.\ and Wild Cluster Bootstrap $p$ in parentheses)}\label{tab:clint}
+\end{table}
+
+\subsection{Robustness Checks and Structural Break}
+Table~\ref{tab:rob} and Figure~\ref{fig:rob} summarize sensitivity analyses for $\text{prod}$ (detailed tables appear in Appendices A--D). On Factory GFCF, $\text{prod}$ survives all $19/19$ single-state drops ($p_{\text{wild}} \in [0.0001, 0.0063]$), COVID-19 exclusion ($p_{\text{wild}} = 0.0007$), 95th-percentile capping ($p_{\text{wild}} = 0.0006$), adding State Own Tax Revenue ($p_{\text{wild}} = 0.0007$), deeper two-year lags ($p_{\text{wild}} = 0.017$), perpetual-inventory public capital stock ($p_{\text{wild}} = 0.0006$), 3-year cumulative investment ($p_{\text{wild}} = 0.005$), and replacing year dummies with a linear time trend ($p_{\text{wild}} = 0.0009$). On CMIE, $\text{prod}$ holds in $15/19$ state drops, survives 95th-percentile capping ($p_{\text{wild}} = 0.032$) and 2-year MA smoothing ($p_{\text{wild}} = 0.034$). On the 29-year RBI panel, $\text{prod}$ passes all $16/16$ state drops ($p_{\text{wild}} \in [0.0088, 0.0345]$); splitting the historical window reveals that year-to-year factory responsiveness emerged post-2005 ($+1.589, p_{\text{wild}} = 0.029$) rather than during the 1995--2004 post-liberalization adjustment decade ($+0.132, p_{\text{wild}} = 0.865$).
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Specification Check ($\text{prod}$ Coefficient)} & \textbf{Obs.} & \textbf{Coef.} & \textbf{Cluster SE} & \textbf{Cluster $p$} & \textbf{Wild $p$} \\
+\midrule
+Factory Core 6 baseline (2005--23) & 360 & +1.462 & 0.505 & 0.010 & \textbf{$<$0.001$^{***}$} \\
+Factory Balanced panel (2005--22) & 342 & +1.440 & 0.517 & 0.012 & \textbf{$<$0.001$^{***}$} \\
+Factory Excluding COVID (2020 dropped) & 341 & +1.370 & 0.474 & 0.010 & \textbf{$<$0.001$^{***}$} \\
+Factory + Own Tax Revenue (SOTR) & 360 & +1.471 & 0.520 & 0.011 & \textbf{$<$0.001$^{***}$} \\
+Factory Capped at 95th percentile & 360 & +1.374 & 0.439 & 0.006 & \textbf{$<$0.001$^{***}$} \\
+Factory Deeper 2-year lag ($t-2$) & 341 & +1.454 & 0.583 & 0.022 & \textbf{0.017$^{*}$} \\
+Factory + Public Capital Stock (PIM) & 360 & +1.784 & 0.635 & 0.012 & \textbf{$<$0.001$^{***}$} \\
+Factory 3-yr cumulative investment & 322 & +4.436 & 1.517 & 0.009 & \textbf{0.005$^{**}$} \\
+Factory State FE + linear time trend & 360 & +1.730 & 0.501 & 0.003 & \textbf{$<$0.001$^{***}$} \\
+CMIE Core 6 baseline (2005--19) & 285 & +0.983 & 0.464 & 0.048 & \textbf{0.022$^{*}$} \\
+CMIE Capped at 95th percentile & 285 & +0.932 & 0.439 & 0.048 & \textbf{0.032$^{*}$} \\
+CMIE 2-yr smoothed (MA2, lag $t-2$) & 266 & +0.663 & 0.275 & 0.027 & \textbf{0.034$^{*}$} \\
+29-yr RBI Panel (1995--2023, Core 5) & 463 & +1.470 & 0.446 & 0.005 & \textbf{0.014$^{*}$} \\
+29-yr Split: Early decade (1995--2004) & 160 & +0.132 & 0.772 & 0.867 & 0.865 \\
+29-yr Split: Modern era (2005--2023) & 303 & +1.589 & 0.625 & 0.023 & \textbf{0.029$^{*}$} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of Robustness Checks Across Alternative Samples, Lags, and Outliers}\label{tab:rob}
+\end{table}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_robustness_forest.png}
+\caption{Coefficient estimates and $95\%$ clustered confidence intervals for $\text{prod}$ across 14 core specifications and historical sub-periods.}\label{fig:rob}
+\end{figure}
+
+\section{Discussion and Identification Scope}
+Four substantive lessons emerge from combining our short-run, long-run, and cluster evidence:
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Why Formal Manufacturing Productivity Precedes Next-Year Investment:} In Indian states, most annual private capital formation takes the form of brownfield capacity expansion inside existing industrial ecosystems. Higher value added per worker-resident directly reflects both firm profitability and local agglomeration depth (skilled labor pools and input--output supplier linkages; \textbf{Ghani, Kerr, and O'Connell, 2014}). Cross-validating RBI Factory GFCF ($p_{\text{wild}} < 0.001$) against independent CMIE private project completions ($p_{\text{wild}} = 0.022$) ensures this result is not driven by shared ASI survey artifacts.
+\item \textbf{Why Government Capex Appears Neutral Short-Run and Negative Across States:} Public capital expenditure fails at lags $t-1$ through $t-5$ and when accumulated into a perpetual-inventory public capital stock ($p_{\text{wild}} = 0.605$ Factory; $0.729$ CMIE). Meanwhile, its negative Mundlak between-state estimate ($\hat{\beta}^{\text{between}}_{\text{capex}} = -0.737, p_{\text{wild}} = 0.046$) reflects \textit{compensatory fiscal spending and denominator scale} rather than infrastructure harming private investment. As shown in Table~\ref{tab:clusters}, lagging Cluster~1 and catch-up Cluster~3 states deploy $2.29\text{--}2.97\%$ of smaller GDPs on public capital outlays, whereas Cluster~2 private hubs average only $1.92\%$ against large private economies. RBI Table~174 also aggregates core industrial infrastructure alongside social and administrative assets (\textbf{Blejer and Khan, 1984}; \textbf{Bahal, Raissi, and Tulin, 2018}).
+\item \textbf{Why Bank Credit and Macro Policies Stay Muted Year-to-Year:} Monetary policy rates and banking liquidity cycles are set nationally by the RBI and absorbed by Year Fixed Effects $\gamma_t$. Indeed, dropping year fixed effects in Appendix~C restores commercial bank credit ($p_{\text{wild}} = 0.009$). Similarly, aggregate power consumption per capita includes unmetered agricultural usage rather than dedicated industrial reliability. Over longer 5-to-15-year comparisons, however, sustained growth ($\text{growth}$), fiscal restraint (lower $\text{deficit}$), and economic freedom ($\text{EFSI}_{2013}$) clearly distinguish high-investing states.
+\item \textbf{Identification Scope and Limitations:} Because policies and industrial productivity are not randomly allocated via lotteries or external instrumental variables, neither Model~1 nor Model~2 proves randomized experimental causality. Model~1 establishes robust temporal precedence and conditional predictability under predetermined lags, fixed state/year controls, linear state trends, and exhaustive outlier checks, while Model~2 documents long-run structural co-evolution. Future extensions exploiting exogenous staggered policy shocks (such as industrial corridor rollouts or state grid privatization timing) could sharpen causal identification.
+\end{enumerate}
+
+\section{Conclusion}
+Separating short-run annual adjustments from long-run state fundamentals resolves longstanding contradictions in sub-national Indian investment studies. After purging collinear predictors and GSDP denominator bias, our clean \texttt{Core 6} model shows that formal manufacturing productivity ($\text{prod}$) is the sole variable that reliably precedes higher private investment year-to-year across both official ASI factories (2005--2023) and CMIE project completions (2005--2019), as well as over 29 years of historical RBI data (1995--2023, concentrated post-2005). Over longer multi-year horizons, sustained economic growth joins factory productivity as a central driver ($R^2_b = 0.835$; 14-year difference $R^2 = 0.772$), while state public capital outlays compensate for missing private clusters rather than triggering rapid annual crowding-in. Policy strategies focused purely on short-term budget outlays or checklists are therefore unlikely to ignite immediate private investment unless paired with reforms that raise manufacturing productivity and sustain long-run state growth.
+
+\section*{References}
+\begin{description}[leftmargin=1.5em,style=sameline,itemsep=2pt,parsep=0pt]
+\item Bahal, G., Raissi, M., \& Tulin, V.\ (2018). Crowding-out or crowding-in? Public and private investment in India. \textit{World Development}, 109, 323--333.
+\item Bell, A., \& Jones, K.\ (2015). Explaining fixed effects: Random effects modeling of time-series cross-sectional and panel data. \textit{Political Science Research and Methods}, 3(1), 133--153.
+\item Blejer, M.\ I., \& Khan, M.\ S.\ (1984). Government policy and private investment in developing countries. \textit{IMF Staff Papers}, 31(2), 379--403.
+\item Cameron, A.\ C., Gelbach, J.\ B., \& Miller, D.\ L.\ (2008). Bootstrap-based improvements for inference with clustered errors. \textit{The Review of Economics and Statistics}, 90(3), 414--427.
+\item Debroy, B., Bhandari, L., \& Aiyar, S.\ S.\ A.\ (2013). \textit{Economic Freedom of the States of India 2013}. New Delhi: Academic Foundation.
+\item Ghani, E., Kerr, W.\ R., \& O'Connell, S.\ D.\ (2014). Spatial determinants of entrepreneurship in India. \textit{Regional Studies}, 48(6), 1071--1089.
+\item Greene, J., \& Villanueva, D.\ (1991). Private investment in developing countries: An empirical analysis. \textit{IMF Staff Papers}, 38(1), 33--58.
+\item MacKinnon, J.\ G., \& Webb, M.\ D.\ (2017). Wild bootstrap inference for wildly different cluster sizes. \textit{Journal of Applied Econometrics}, 32(2), 233--254.
+\item Mundlak, Y.\ (1978). On the pooling of time series and cross section data. \textit{Econometrica}, 46(1), 69--85.
+\item Wooldridge, J.\ M.\ (2019). Correlated random effects models with unbalanced panels. \textit{Journal of Econometrics}, 211(1), 131--150.
+\end{description}
+
+\clearpage
+\appendix
+\section{Collinearity Audit and Ratio-Denominator Tests}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Original 9-Var (2004--18)}} & \multicolumn{2}{c}{\textbf{Core 6 (2004--22)}} & \multicolumn{2}{c}{\textbf{Core 6 + SOTR (2004--22)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Variable} & \textbf{Within VIF} & \textbf{Between VIF} & \textbf{Within VIF} & \textbf{Between VIF} & \textbf{Within VIF} & \textbf{Between VIF} \\
+\midrule
+$\text{prod}$ & 1.314 & 8.072 & 1.138 & 1.443 & 1.143 & 2.150 \\
+$\text{wage}$ & 1.271 & 5.976 & --- & dropped & --- & dropped \\
+$\text{capex}$ & 1.211 & 4.875 & 1.096 & 2.817 & 1.251 & 3.896 \\
+$\text{road}$ & 1.110 & 4.176 & --- & dropped & --- & dropped \\
+$\text{power}$ & 1.091 & 3.576 & 1.106 & 2.618 & 1.140 & 4.941 \\
+$\text{size}$ & 1.206 & 3.565 & --- & dropped & --- & dropped \\
+$\text{credit}$ & 1.034 & 3.480 & 1.068 & 1.742 & 1.070 & 2.223 \\
+$\text{growth}$ & 1.091 & 1.771 & 1.087 & 1.872 & 1.103 & 2.052 \\
+$\text{deficit}$ & 1.158 & 1.329 & 1.101 & 1.398 & 1.222 & 1.561 \\
+$\text{sotr}$ & --- & --- & --- & --- & 1.245 & 2.850 \\
+\bottomrule
+\end{tabular}
+\caption{Variance Inflation Factors ($\text{VIF}_j = 1/(1 - R_j^2)$): Baseline 9-Var vs.\ Clean \texttt{Core 6}}
+\end{table}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+{\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Outcome Scaling (CMIE 9-Var)} & \textbf{Obs.} & \textbf{$R^2_w$} & \textbf{$\text{size}$ ($p_{\text{w}}$)} & \textbf{$\text{prod}$ ($p_{\text{w}}$)} & \textbf{$\text{growth}$ ($p_{\text{w}}$)} \\
+\midrule
+Baseline: / year-$t$ GSDP & 285 & 0.056 & -7.80 (0.066) & +1.16 (\textbf{0.030$^{*}$}) & --- \\
+Completed / trend GSDP & 285 & 0.053 & -7.59 (0.067) & +1.07 (\textbf{0.036$^{*}$}) & --- \\
+Completed / lagged GSDP ($t-1$) & 285 & 0.066 & -9.86 (\textbf{0.046$^{*}$}) & +1.31 (\textbf{0.035$^{*}$}) & --- \\
+Real Rs per person (level) & 285 & 0.034 & -1472.8 (0.540) & +103.2 (0.836) & --- \\
+Log(1 + real Rs per person) & 285 & 0.046 & -1.77 (0.529) & -0.06 (0.902) & --- \\
+Smoothed CMIE: 2-yr avg ($t-2$) & 266 & 0.124 & -8.71 (0.056) & +1.06 (\textbf{0.022$^{*}$}) & +0.027 (0.449) \\
+Smoothed CMIE: 3-yr avg ($t-3$) & 247 & 0.156 & -8.33 (\textbf{0.038$^{*}$}) & +1.03 (\textbf{0.045$^{*}$}) & +0.057 (\textbf{0.004$^{**}$}) \\
+\bottomrule
+\end{tabular}}
+\caption{Proof of Ratio-Denominator Trap and CMIE Moving-Average Smoothing ($R^2_w$: within-$R^2$; $p_{\text{w}}$: wild cluster bootstrap $p$; \texttt{exp\_denominator\_fix.csv})}
+\end{table}
+
+\clearpage
+\section{Leave-One-State-Out Estimates}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Factory (2005--23)}} & \multicolumn{2}{c}{\textbf{CMIE Core 6 (2005--19)}} & \multicolumn{2}{c}{\textbf{29-Yr RBI (1995--23)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Excluded State} & \textbf{Coef.} & \textbf{Wild $p$} & \textbf{Coef.} & \textbf{Wild $p$} & \textbf{Coef.} & \textbf{Wild $p$} \\
+\midrule
+Andhra Pradesh & +1.427 & \textbf{0.006$^{**}$} & +0.887 & \textbf{0.043$^{*}$} & +1.459 & \textbf{0.026$^{*}$} \\
+Assam & +1.503 & \textbf{$<$0.001$^{***}$} & +1.027 & \textbf{0.020$^{*}$} & +1.362 & \textbf{0.023$^{*}$} \\
+Bihar & +1.997 & \textbf{$<$0.001$^{***}$} & +1.426 & \textbf{0.016$^{*}$} & +1.526 & \textbf{0.022$^{*}$} \\
+Chhattisgarh & +1.353 & \textbf{$<$0.001$^{***}$} & +0.826 & 0.066 & --- & --- \\
+Gujarat & +1.332 & \textbf{$<$0.001$^{***}$} & +1.131 & \textbf{0.021$^{*}$} & +1.205 & \textbf{0.013$^{*}$} \\
+Haryana & +1.477 & \textbf{$<$0.001$^{***}$} & +1.100 & \textbf{0.004$^{**}$} & +1.508 & \textbf{0.013$^{*}$} \\
+Himachal Pradesh & +1.474 & \textbf{0.003$^{**}$} & +0.837 & 0.050 & +1.521 & \textbf{0.035$^{*}$} \\
+Jharkhand & +1.465 & \textbf{0.001$^{**}$} & +1.039 & \textbf{0.047$^{*}$} & --- & --- \\
+Karnataka & +1.468 & \textbf{$<$0.001$^{***}$} & +1.030 & \textbf{0.021$^{*}$} & +1.545 & \textbf{0.010$^{*}$} \\
+Kerala & +1.158 & \textbf{$<$0.001$^{***}$} & +0.917 & \textbf{0.042$^{*}$} & +1.294 & \textbf{0.028$^{*}$} \\
+Madhya Pradesh & +1.460 & \textbf{$<$0.001$^{***}$} & +0.945 & \textbf{0.037$^{*}$} & +1.528 & \textbf{0.013$^{*}$} \\
+Maharashtra & +1.539 & \textbf{$<$0.001$^{***}$} & +1.079 & \textbf{0.017$^{*}$} & +1.572 & \textbf{0.013$^{*}$} \\
+Odisha & +1.435 & \textbf{$<$0.001$^{***}$} & +0.848 & 0.080 & +1.197 & \textbf{0.026$^{*}$} \\
+Punjab & +1.419 & \textbf{0.001$^{**}$} & +0.976 & \textbf{0.024$^{*}$} & +1.481 & \textbf{0.020$^{*}$} \\
+Rajasthan & +1.493 & \textbf{$<$0.001$^{***}$} & +0.864 & \textbf{0.035$^{*}$} & +1.624 & \textbf{0.011$^{*}$} \\
+Tamil Nadu & +1.495 & \textbf{$<$0.001$^{***}$} & +1.003 & \textbf{0.019$^{*}$} & +1.611 & \textbf{0.009$^{**}$} \\
+Uttar Pradesh & +1.486 & \textbf{$<$0.001$^{***}$} & +0.960 & \textbf{0.017$^{*}$} & +1.549 & \textbf{0.013$^{*}$} \\
+Uttarakhand & +1.425 & \textbf{0.003$^{**}$} & +0.997 & 0.051 & --- & --- \\
+West Bengal & +1.428 & \textbf{0.002$^{**}$} & +0.948 & \textbf{0.019$^{*}$} & +1.496 & \textbf{0.014$^{*}$} \\
+\bottomrule
+\end{tabular}
+\caption{Leave-One-State-Out Sensitivity of $\text{prod}$ Across All Estimation Samples ($19/19$ Factory, $15/19$ CMIE, $16/16$ Historical Pass $p < 0.05$; plotted in Figure~\ref{fig:loo})}
+\end{table}
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_leave_one_out.png}
+\caption{Wild bootstrap $p$-values for $\text{prod}$ upon dropping each state sequentially.}\label{fig:loo}
+\end{figure}
+
+\clearpage
+\section{Extra Policy Controls, Deep Lags, and Public Capital Stock}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+\textbf{Extra Policy Specification (CMIE 9-Var Base)} & \textbf{Obs.} & \textbf{Focal Coef.} & \textbf{SE} & \textbf{Wild $p$} & \textbf{$\text{prod}$ Coef ($p_{\text{wild}}$)} \\
+\midrule
+CMIE 9 + Own Tax Revenue (SOTR, 2005--19) & 285 & +0.037 & 0.502 & 0.948 & +1.158 (\textbf{0.029$^{*}$}) \\
+CMIE 9 + Power T\&D Losses (2005--17) & 247 & +0.003 & 0.044 & 0.950 & +1.048 (\textbf{0.033$^{*}$}) \\
+CMIE 9 + BRAP EoDB score alone (2016--18) & 57 & -0.027 & 0.009 & \textbf{0.043$^{*}$} & --- \\
+CMIE 9 + BRAP EoDB + controls (2016--18) & 57 & -0.021 & 0.009 & 0.089 & -1.206 (0.316) \\
+CMIE 9 + Nat.\ Highways (no road) & 285 & +0.292 & 1.403 & 0.851 & +1.184 (\textbf{0.038$^{*}$}) \\
+CMIE 9 + Railway density (no road) & 285 & -0.608 & 5.245 & 0.912 & +1.184 (\textbf{0.038$^{*}$}) \\
+Mundlak between + EFSI 2013 & 285 & +6.613 & 2.727 & 0.187 & +1.158 (\textbf{0.029$^{*}$}) \\
+Mundlak between + Avg BRAP score & 285 & +0.031 & 0.028 & 0.408 & +1.158 (\textbf{0.029$^{*}$}) \\
+\bottomrule
+\end{tabular}
+\caption{Auxiliary Policy Variables: SOTR, T\&D Power Losses, BRAP EoDB, National Highways/Rail, and EFSI 2013 (\texttt{exp\_extra\_vars.csv})}
+\end{table}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+{\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Lag / Stock / FE Experiment} & \textbf{Obs.} & \textbf{$\text{prod}$ ($p_{\text{w}}$)} & \textbf{$\text{capex}/\text{stock}$} & \textbf{$\text{growth}$} & \textbf{$\text{deficit}$ / $\text{credit}^{\text{a}}$} \\
+\midrule
+CMIE 9-var Lag $t-1$ & 285 & +1.163 (\textbf{0.030$^{*}$}) & -0.234 (0.426) & -0.003 (0.937) & +0.097 (0.445) \\
+CMIE 9-var Lag $t-2$ & 266 & +1.048 (0.091) & -0.221 (0.490) & +0.042 (0.436) & +0.239 (\textbf{0.035$^{*}$}) \\
+CMIE 9-var Lag $t-3$ & 247 & +1.083 (0.113) & +0.236 (0.310) & +0.109 (\textbf{0.034$^{*}$}) & +0.150 (0.211) \\
+CMIE 9-var Lag $t-4$ & 228 & +1.069 (0.144) & -0.002 (0.994) & +0.027 (0.656) & +0.054 (0.751) \\
+CMIE 9-var Lag $t-5$ & 209 & +0.729 (0.227) & -0.072 (0.768) & +0.026 (0.550) & -0.149 (0.219) \\
+CMIE + PIM Cap.\ Stock & 285 & +1.055 (0.088) & -0.482 (0.729) & -0.011 (0.842) & +0.057 (0.334)\textsuperscript{a} \\
+Factory + PIM Cap.\ Stock & 360 & +1.784 (\textbf{$<$0.001$^{***}$}) & -1.607 (0.605) & +0.030 (0.637) & -0.004 (0.877)\textsuperscript{a} \\
+CMIE 3-yr cum.\ ($t..t+2$, $t-1$) & 247 & +1.530 (0.169) & +0.275 (0.798) & +0.141 (0.137) & +0.201 (0.329)\textsuperscript{a} \\
+Factory 3-yr cum.\ ($t..t+2$, $t-1$) & 322 & +4.436 (\textbf{0.005$^{**}$}) & -0.135 (0.941) & +0.077 (0.706) & +0.041 (0.778)\textsuperscript{a} \\
+CMIE 9-var State FE (no Year) & 285 & +1.221 (\textbf{0.021$^{*}$}) & -0.061 (0.821) & +0.007 (0.854) & +0.079 (\textbf{0.009$^{**}$})\textsuperscript{a} \\
+\bottomrule
+\end{tabular}}
+\caption{Multi-Year Lags ($t-1$ to $t-5$), Perpetual-Inventory Capital Stock (5\% dep.), Cumulative 3-Yr Investment, and State-FE-Only Regression (\texttt{exp\_lags\_and\_capex.csv}). \textit{Note:} $p_{\text{w}}$ is the wild cluster bootstrap $p$-value; superscript $^{\text{a}}$ marks rows reporting $\text{credit}$ instead of $\text{deficit}$.}
+\end{table}
+
+\clearpage
+\section{Machine Learning Benchmarks and Medium-Horizon Models}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+{\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrp{5.8cm}@{}}
+\toprule
+\textbf{Model / Horizon Specification} & \textbf{Obs.} & \textbf{RMSE / $R^2_w$} & \textbf{Key Empirical Outcome / Significant Terms ($p_{\text{w}} < 0.05$)} \\
+\midrule
+\multicolumn{4}{l}{\textit{Panel A: 5-Fold Out-of-Sample CV RMSE on Within-FE CMIE Invest ($n=285$)}} \\
+Null (predict 0) & 285 & 2.1824 & --- \\
+Ridge ($\lambda=100$) & 285 & 2.1735 & --- \\
+Linear OLS & 285 & 2.1979 & --- \\
+GAM splines (REML) & 285 & 2.2189 & --- \\
+CART tree (rpart) & 285 & 2.3722 & --- \\
+\midrule
+\multicolumn{4}{l}{\textit{Panel B: Medium-Run 5-Year Era Blocks \& State-FE + Linear Time Trend Models (Core 6)}} \\
+Factory 5-yr Blocks ($t-1$ era lag, $R^2_w=0.445$) & 57 & 0.445 & $\text{prod}$ (+4.657, \textbf{0.022$^{*}$}) \\
+CMIE 5-yr Blocks (3 eras, $R^2_w=0.225$) & 57 & 0.225 & $\text{growth}$ (+0.307, \textbf{0.037$^{*}$}) \\
+Factory State FE + Linear Trend ($R^2_w=0.366$) & 360 & 0.366 & $\text{year}$ (-0.386, \textbf{0.001$^{**}$}), $\text{prod}$ (+1.730, \textbf{$<$0.001$^{***}$}) \\
+CMIE State FE + Linear Trend ($R^2_w=0.081$) & 285 & 0.081 & $\text{year}$ (-0.263, \textbf{0.027$^{*}$}), $\text{prod}$ (+1.103, \textbf{0.009$^{**}$}) \\
+\bottomrule
+\end{tabular}}
+\caption{Out-of-Sample 5-Fold Cross-Validation RMSE and Medium/Trend Specifications (\texttt{exp\_clusters\_and\_ml.csv}, \texttt{exp\_medium\_long\_run.csv})}
+\end{table}
+
+\section{State-Level Cluster Assignments and 2005--2023 Averages}
+
+\begin{table}[ht!]
+\centering
+\scriptsize
+{\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\textbf{State} & \textbf{Factory} & \textbf{CMIE} & \textbf{prod} & \textbf{growth} & \textbf{capex} & \textbf{deficit} & \textbf{credit} & \textbf{power} \\
+\midrule
+\multicolumn{9}{l}{\textit{Cluster 1: Low-Factory / Higher-Deficit States}} \\
+Assam & 1.44 & 0.26 & 12.98 & 6.04 & 2.54 & 1.86 & 18.3 & 5.36 \\
+Bihar & 0.49 & 0.22 & 12.67 & 7.22 & 4.24 & 3.05 & 20.7 & 5.06 \\
+Kerala & 0.93 & 0.32 & 12.69 & 6.18 & 1.02 & 3.36 & 39.5 & 6.39 \\
+Punjab & 2.20 & 1.84 & 12.69 & 5.97 & 1.10 & 3.87 & 47.1 & 7.43 \\
+Uttar Pradesh & 1.79 & 1.25 & 13.12 & 6.11 & 3.72 & 2.88 & 26.5 & 6.01 \\
+West Bengal & 1.51 & 1.14 & 12.85 & 5.32 & 1.14 & 3.80 & 39.4 & 6.10 \\
+\midrule
+\multicolumn{9}{l}{\textit{Cluster 2: Core Industrial \& Financial Hubs}} \\
+Andhra Pradesh & 2.73 & 3.02 & 12.98 & 7.54 & 2.21 & 3.10 & 48.0 & 7.07 \\
+Gujarat & 6.80 & 5.09 & 13.58 & 8.97 & 2.18 & 2.20 & 33.9 & 7.24 \\
+Haryana & 3.53 & 3.25 & 13.23 & 7.57 & 1.62 & 2.88 & 35.2 & 7.33 \\
+Karnataka & 2.95 & 2.47 & 13.34 & 7.97 & 2.36 & 2.20 & 45.4 & 6.81 \\
+Maharashtra & 2.91 & 2.12 & 13.72 & 7.06 & 1.47 & 1.82 & 101.6 & 7.01 \\
+Tamil Nadu & 3.27 & 2.06 & 12.85 & 7.88 & 1.71 & 2.60 & 57.0 & 7.08 \\
+\midrule
+\multicolumn{9}{l}{\textit{Cluster 3: Resource, Metal \& Hill Manufacturing States}} \\
+Chhattisgarh & 4.65 & 4.58 & 13.67 & 6.61 & 2.82 & 1.82 & 25.1 & 6.63 \\
+Himachal Pradesh & 3.98 & 2.88 & 14.01 & 6.57 & 2.98 & 3.62 & 20.5 & 7.05 \\
+Jharkhand & 4.63 & 3.14 & 13.93 & 6.47 & 3.28 & 3.60 & 20.0 & 5.32 \\
+Madhya Pradesh & 2.17 & 2.50 & 13.43 & 6.91 & 3.50 & 2.97 & 30.0 & 6.57 \\
+Odisha & 6.63 & 5.77 & 13.59 & 7.25 & 3.01 & 0.96 & 25.2 & 6.38 \\
+Rajasthan & 2.13 & 2.36 & 13.30 & 6.34 & 2.24 & 3.56 & 31.6 & 6.71 \\
+Uttarakhand & 4.95 & 2.83 & 13.74 & 8.52 & 2.93 & 2.91 & 19.9 & 6.93 \\
+\bottomrule
+\end{tabular}}
+\caption{19 Major States Grouped by Blind $k$-Means ($k=3$) Clusters (Means across 2005--2023 Factory Sample $n=360$ and 2005--2019 CMIE Sample $n=285$)}
+\end{table}
+
+\end{document}
